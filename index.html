@@ -3,55 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dylan Alcoy</title>
+    <title>Dylan Alcoy | Photography & Film</title>
+    <meta name="description" content="Photography, filmmaking and aerial perspectives by Dylan Alcoy.">
     <link rel="icon" type="image/x-icon" href="da.ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a class="skip-link" href="#home">Skip to content</a>
     <!-- Animated Background -->
     <div class="particles-background"></div>
     
     <!-- Floating Navigation -->
-    <nav class="floating-nav">
-        <div class="nav-logo">@dylanalcoy</div>
+    <nav class="floating-nav" aria-label="Main navigation">
+        <a class="nav-logo" href="#home">DYLAN<span> ALCOY</span><span class="logo-dot">.</span></a>
         <ul class="nav-links">
             <li><a href="#home" class="nav-link active" data-i18n="nav.home">Home</a></li>
             <li><a href="#gallery" class="nav-link" data-i18n="nav.gallery">Gallery</a></li>
             <li><a href="#drone" class="nav-link" data-i18n="nav.drone">Drone</a></li>
-            <li><a href="/track" class="href" data-i18n="nav.client">Client Portal</a></li>
+            <li><a href="track.html" class="portal-link" data-i18n="nav.client">Client Portal</a></li>
             <li><a href="#contact" class="nav-link" data-i18n="nav.contact">Contact</a></li>
 
         </ul>
         <div class="nav-social">
             <a href="https://www.instagram.com/dylanalcoy/" target="_blank" rel="noopener noreferrer" aria-label="Dylan Alcoy Instagram" title="Instagram"><i class="fab fa-instagram"></i></a>
-            <a href="#"><i class="fab fa-youtube"></i></a>
-            <button id="lang-toggle" class="lang-toggle" title="Toggle language">EN / FR</button>
+            <button id="lang-toggle" class="lang-toggle" type="button" title="Toggle language" aria-label="Switch language">EN / FR</button>
         </div>
     </nav>
 
     <!-- Hero Section -->
+    <main>
     <section id="home" class="hero-section">
         <div class="hero-content">
-            <h1 class="hero-title" data-speed="0.8">DYLAN ALCOY</h1>
-            <p class="hero-subtitle" data-speed="0.6" data-i18n="hero.subtitle">PHOTOGRAPHER • VIDEOGRAPHER • DRONE PILOT</p>
-            <div class="scroll-indicator" data-speed="0.4">
-                <span></span>
+            <p class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="hero.eyebrow">Photography / Film / Aerial</span></p>
+            <h1 class="hero-title">Stories worth <em>seeing.</em></h1>
+            <p class="hero-subtitle" data-i18n="hero.description">Thoughtful imagery, films and aerial perspectives for people and places with a story to tell.</p>
+            <div class="hero-actions">
+                <a class="button button-primary" href="#gallery"><span data-i18n="hero.work">Explore the work</span> <span aria-hidden="true">↗</span></a>
+                <a class="button button-text" href="#contact"><span data-i18n="hero.contact">Let's work together</span> <span aria-hidden="true">↗</span></a>
             </div>
+            <div class="hero-note"><span class="note-line"></span><span data-i18n="hero.note">A different point of view, always.</span></div>
         </div>
-        <div class="hero-image" data-speed="0.2">
+        <div class="hero-image">
             <img src="https://lh3.googleusercontent.com/d/1xs6WkfTewC6wZVxvOPjzFCj5HpGJW_R9" alt="Dylan Alcoy">
+            <div class="image-label"><span>DYLAN ALCOY</span><span data-i18n="hero.imageLabel">THE ART OF SEEING</span></div>
         </div>
     </section>
 
     <!-- Gallery Section -->
     <section id="gallery" class="gallery-section">
         <div class="section-header">
-            <h2 data-i18n="gallery.title">Featured Work</h2>
-            <div class="filter-tabs">
-                <button class="filter-btn active" data-filter="all" data-i18n="gallery.all">All</button>
-                <button class="filter-btn" data-filter="photo" data-i18n="gallery.photo">Photography</button>
-                <button class="filter-btn" data-filter="video" data-i18n="gallery.video">Videography</button>
+            <div class="section-heading"><p class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="gallery.eyebrow">A selection of moments</span></p><h2 data-i18n="gallery.title">Featured Work</h2><p class="section-intro" data-i18n="gallery.intro">A collection of stories, captured from the ground and above.</p></div>
+            <div class="filter-tabs" aria-label="Filter featured work">
+                <button class="filter-btn active" data-filter="all" aria-pressed="true" data-i18n="gallery.all">All</button>
+                <button class="filter-btn" data-filter="photo" aria-pressed="false" data-i18n="gallery.photo">Photography</button>
+                <button class="filter-btn" data-filter="video" aria-pressed="false" data-i18n="gallery.video">Videography</button>
             </div>
         </div>
         
@@ -66,29 +72,34 @@
     <!-- Drone Showcase -->
     <section id="drone" class="drone-section">
         <div class="drone-video">
-            <video autoplay loop muted playsinline>
+            <video autoplay loop muted playsinline preload="none" aria-hidden="true">
                 <source src="https://ia801502.us.archive.org/24/items/0333_20250505/0333.mp4" type="video/mp4">
             </video>
             <div class="drone-overlay">
-                <h2 data-speed="0.7" data-i18n="drone.title">AERIAL PERSPECTIVES</h2>
-                <p data-speed="0.5" data-i18n="drone.subtitle">Elevating visual storytelling through drone cinematography</p>
+                <span class="drone-kicker" data-i18n="drone.eyebrow">A new perspective</span>
+                <h2 data-i18n="drone.title">AERIAL PERSPECTIVES</h2>
+                <p data-i18n="drone.subtitle">Elevating visual storytelling through drone cinematography</p>
+                <a class="button button-outline" href="#contact"><span data-i18n="drone.cta">Start a project</span> <span aria-hidden="true">↗</span></a>
             </div>
         </div>
     </section>
 
     <!-- Contact Section -->
     <section id="contact" class="contact-section">
-        <h2 data-i18n="contact.heading">Questions?</h2>
+        <div class="contact-copy"><p class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="contact.eyebrow">Have something in mind?</span></p><h2 data-i18n="contact.heading">Let's make something memorable.</h2><p data-i18n="contact.intro">Tell me a little about your idea, and let's bring it to life.</p><a class="contact-instagram" href="https://www.instagram.com/dylanalcoy/" target="_blank" rel="noopener noreferrer">@dylanalcoy <span aria-hidden="true">↗</span></a></div>
         <form class="contact-form" id="contactForm">
             <div class="form-group">
-                <input type="text" name="name" id="contact-name" placeholder="Name" data-i18n-placeholder="contact.name" required>
+                <label for="contact-name" data-i18n="contact.name">Name</label>
+                <input type="text" name="name" id="contact-name" placeholder="Name" data-i18n-placeholder="contact.name" autocomplete="name" required>
                 <span class="focus-border"></span>
             </div>
             <div class="form-group">
-                <input type="email" name="email" id="contact-email" placeholder="Email" data-i18n-placeholder="contact.email" required>
+                <label for="contact-email" data-i18n="contact.email">Email</label>
+                <input type="email" name="email" id="contact-email" placeholder="Email" data-i18n-placeholder="contact.email" autocomplete="email" required>
                 <span class="focus-border"></span>
             </div>
             <div class="form-group">
+                <label for="contact-message" data-i18n="contact.message">Your Project Details</label>
                 <textarea name="message" id="contact-message" placeholder="Your Project Details" data-i18n-placeholder="contact.message" required></textarea>
                 <span class="focus-border"></span>
             </div>
@@ -96,13 +107,16 @@
                 <span data-i18n="contact.submit">Send Message</span>
                 <i class="fas fa-paper-plane"></i>
             </button>
+            <p id="contact-status" class="contact-status" role="status" aria-live="polite"></p>
         </form>
     </section>
+    </main>
+    <footer class="site-footer"><a class="nav-logo" href="#home">DYLAN<span> ALCOY</span><span class="logo-dot">.</span></a><p data-i18n="footer.note">Made to be remembered.</p><a href="#home" data-i18n="footer.top">Back to top ↑</a></footer>
 
     <!-- Lightbox Modal -->
-    <div class="lightbox">
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview" aria-hidden="true">
         <div class="lightbox-content">
-            <span class="close-btn">&times;</span>
+            <button class="close-btn" type="button" aria-label="Close image preview">&times;</button>
             <img src="" alt="" class="lightbox-img">
             <div class="lightbox-caption"></div>
         </div>
