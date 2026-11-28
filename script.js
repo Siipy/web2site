@@ -15,17 +15,35 @@ const translations = {
         'nav.contact': 'Contact',
         'nav.client': 'Client Portal',
         'hero.subtitle': 'PHOTOGRAPHER • FILMMAKER • DRONE PILOT',
+        'hero.eyebrow': 'Photography / Film / Aerial',
+        'hero.title': 'Stories worth seeing.',
+        'hero.description': 'Thoughtful imagery, films and aerial perspectives for people and places with a story to tell.',
+        'hero.work': 'Explore the work',
+        'hero.contact': "Let's work together",
+        'hero.note': 'A different point of view, always.',
+        'hero.imageLabel': 'THE ART OF SEEING',
+        'gallery.eyebrow': 'A selection of moments',
+        'gallery.intro': 'A collection of stories, captured from the ground and above.',
         'gallery.title': 'Featured Work',
         'gallery.all': 'All',
         'gallery.photo': 'Photography',
         'gallery.video': 'Videography',
         'drone.title': 'AERIAL PERSPECTIVES',
         'drone.subtitle': 'Elevating visual storytelling through drone cinematography',
-        'contact.heading': 'Questions?',
+        'drone.eyebrow': 'A new perspective',
+        'drone.cta': 'Start a project',
+        'contact.eyebrow': 'Have something in mind?',
+        'contact.heading': "Let's make something memorable.",
+        'contact.intro': "Tell me a little about your idea, and let's bring it to life.",
         'contact.name': 'Name',
         'contact.email': 'Email',
         'contact.message': 'Your Project Details',
-        'contact.submit': 'Send Message'
+        'contact.submit': 'Send Message',
+        'footer.note': 'Made to be remembered.',
+        'footer.top': 'Back to top ↑',
+        'gallery.more': 'View More',
+        'gallery.less': 'View Less',
+        'gallery.play': 'Play video ↗'
     },
     fr: {
         'nav.home': 'Accueil',
@@ -34,21 +52,39 @@ const translations = {
         'nav.contact': 'Contact',
         'nav.client': 'Portail Client',
         'hero.subtitle': 'PHOTOGRAPHE • CINÉASTE • PILOTE DE DRONE',
+        'hero.eyebrow': 'Photographie / Film / Aérien',
+        'hero.title': 'Des histoires à découvrir.',
+        'hero.description': 'Des images, des films et des perspectives aériennes pour les personnes et les lieux qui ont une histoire à raconter.',
+        'hero.work': 'Découvrir les projets',
+        'hero.contact': 'Travaillons ensemble',
+        'hero.note': 'Un regard différent, toujours.',
+        'hero.imageLabel': 'L’ART DE VOIR',
+        'gallery.eyebrow': 'Une sélection de moments',
+        'gallery.intro': 'Une collection d’histoires, capturées au sol et dans les airs.',
         'gallery.title': 'Travaux récents',
         'gallery.all': 'Tous',
         'gallery.photo': 'Photographie',
         'gallery.video': 'Vidéographie',
         'drone.title': 'PERSPECTIVES AÉRIENNES',
         'drone.subtitle': 'Élevez la narration visuelle grâce à la cinématographie par drone',
-        'contact.heading': 'Besoin de plus d\'info ?',
+        'drone.eyebrow': 'Une nouvelle perspective',
+        'drone.cta': 'Démarrer un projet',
+        'contact.eyebrow': 'Une idée en tête ?',
+        'contact.heading': 'Créons quelque chose de mémorable.',
+        'contact.intro': 'Parlez-moi de votre idée et donnons-lui vie ensemble.',
         'contact.name': 'Nom',
         'contact.email': 'Email',
         'contact.message': 'Détails du Projet',
-        'contact.submit': 'Envoyer le Message'
+        'contact.submit': 'Envoyer le Message',
+        'footer.note': 'Créé pour marquer les esprits.',
+        'footer.top': 'Retour en haut ↑',
+        'gallery.more': 'Voir plus',
+        'gallery.less': 'Voir moins',
+        'gallery.play': 'Voir la vidéo ↗'
     }
 };
 
-let currentLanguage = localStorage.getItem('language') || 'en';
+let currentLanguage = ['en', 'fr'].includes(localStorage.getItem('language')) ? localStorage.getItem('language') : 'en';
 
 function setLanguage(lang) {
     currentLanguage = lang;
@@ -78,6 +114,12 @@ function setLanguage(lang) {
 
     // Update HTML lang attribute
     document.documentElement.lang = lang;
+    const title = document.querySelector('.hero-title');
+    if (title) {
+        title.innerHTML = lang === 'en' ? 'Stories worth <em>seeing.</em>' : 'Des histoires à <em>découvrir.</em>';
+    }
+    const more = document.querySelector('#view-more-btn');
+    if (more) more.textContent = translations[lang][more.getAttribute('aria-expanded') === 'true' ? 'gallery.less' : 'gallery.more'];
 }
 
 function initLanguageToggle() {
@@ -100,11 +142,8 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize all components
     initNav();
-    initHero();
     initGallery();
     initLightbox();
-    initAnimations();
-    initParallax();
     initContactForm();
     initLanguageToggle();
 });
@@ -123,7 +162,7 @@ function initNav() {
             const targetId = this.getAttribute('href');
             const targetSection = document.querySelector(targetId);
             targetSection.scrollIntoView({
-                behavior: 'smooth'
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
             });
         });
     });
@@ -169,7 +208,7 @@ function initGallery() {
     const galleryItems = [
         {
             src: 'https://lh3.googleusercontent.com/d/132NFYG6BvFY8foy_OofHj0cnwyo3hpbt',
-            category: 'Image',
+            category: 'photo',
             caption: 'Mountain Landscape - 2025',
             type: 'image'
         },
@@ -182,7 +221,7 @@ function initGallery() {
         },
         {
             src: 'https://archive.org/download/httpsarchive.orgdownloadwb2-0296dji_0296.png/DJI_0317.png',
-            category: 'image',
+            category: 'photo',
             caption: 'Temple - 2024',
             type: 'image'
         },
@@ -255,20 +294,22 @@ function initGallery() {
         const displayItems = (limited && sortedItems.length > 6) ? sortedItems.slice(0, 6) : sortedItems;
 
         displayItems.forEach(item => {
-            const galleryItem = document.createElement('div');
+            const galleryItem = document.createElement('button');
+            galleryItem.type = 'button';
             galleryItem.className = `gallery-item ${item.category}`;
+            galleryItem.setAttribute('aria-label', `${item.caption} (${item.type === 'video' ? 'video' : 'photo'})`);
             galleryItem.dataset.category = item.category;
             galleryItem.dataset.caption = item.caption;
             
             if (item.type === 'video') {
                 galleryItem.innerHTML = `
                     <div class="video-thumbnail">
-                        <img src="${item.thumbnail}" alt="${item.caption}">
+                        <img src="${item.thumbnail}" alt="" loading="lazy">
                         <div class="video-hover-player">
                             <video muted loop class="hover-video"></video>
                         </div>
                         <div class="video-overlay">
-                            <div class="overlay-label">Hover to play</div>
+                            <div class="overlay-label" data-i18n="gallery.play">${translations[currentLanguage]['gallery.play']}</div>
                         </div>
                     </div>
                 `;
@@ -300,11 +341,11 @@ function initGallery() {
 
                 galleryItem.addEventListener('click', () => {
                     clearTimeout(hoverTimeout);
-                    window.open(item.src, '_blank');
+                    window.open(item.src, '_blank', 'noopener,noreferrer');
                 });
                 
             } else {
-                galleryItem.innerHTML = `<img src="${item.src}" alt="${item.caption}">`;
+                galleryItem.innerHTML = `<img src="${item.src}" alt="" loading="lazy"><span class="gallery-caption">${item.caption}<span aria-hidden="true">↗</span></span>`;
                 galleryItem.addEventListener('click', () => openLightbox(item.src, item.caption));
             }
             
@@ -316,7 +357,7 @@ function initGallery() {
             if (items.length > 6) {
                 viewMoreBtn.style.display = 'inline-flex';
                 viewMoreBtn.setAttribute('aria-expanded', showingAll ? 'true' : 'false');
-                viewMoreBtn.textContent = showingAll ? 'View Less' : 'View More';
+                viewMoreBtn.textContent = translations[currentLanguage][showingAll ? 'gallery.less' : 'gallery.more'];
             } else {
                 viewMoreBtn.style.display = 'none';
             }
@@ -326,8 +367,9 @@ function initGallery() {
     // Filter gallery
     filterBtns.forEach(btn => {
         btn.addEventListener('click', function() {
-            filterBtns.forEach(b => b.classList.remove('active'));
+            filterBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
             this.classList.add('active');
+            this.setAttribute('aria-pressed', 'true');
 
             const filter = this.dataset.filter;
             currentFilteredItems = filter === 'all' ? galleryItems : galleryItems.filter(item => item.category === filter);
@@ -357,20 +399,34 @@ function initLightbox() {
     const lightboxImg = document.querySelector('.lightbox-img');
     const lightboxCaption = document.querySelector('.lightbox-caption');
     const closeBtn = document.querySelector('.close-btn');
+    let previousFocus;
     
     function openLightbox(src, caption) {
         lightboxImg.src = src;
+        lightboxImg.alt = caption;
         lightboxCaption.textContent = caption;
+        previousFocus = document.activeElement;
         lightbox.classList.add('active');
+        lightbox.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        closeBtn.focus();
     }
     
     function closeLightbox() {
         lightbox.classList.remove('active');
-        document.body.style.overflow = 'auto';
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (previousFocus) previousFocus.focus();
     }
     
     closeBtn.addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && lightbox.classList.contains('active')) closeLightbox();
+        if (e.key === 'Tab' && lightbox.classList.contains('active')) {
+            e.preventDefault();
+            closeBtn.focus();
+        }
+    });
     lightbox.addEventListener('click', function(e) {
         if (e.target === lightbox) {
             closeLightbox();
@@ -454,7 +510,7 @@ function initContactForm() {
 
             const body = JSON.stringify({ embeds: [embed] });
 
-            // Try a normal fetch first (preferred). If blocked by CORS, fallback to no-cors.
+            // Only report success when the server confirms delivery.
             let sent = false;
             try {
                 const res = await fetch(DISCORD_WEBHOOK_URL, {
@@ -466,41 +522,26 @@ function initContactForm() {
                 if (res && res.ok) {
                     sent = true;
                 } else {
-                    // Non-OK status; attempt no-cors fallback
                     console.warn('Discord webhook POST returned non-ok, status:', res && res.status);
                 }
             } catch (err) {
-                // Likely a CORS error — fallback to no-cors attempt below
-                console.warn('Fetch to webhook failed (possible CORS). Trying no-cors fallback.', err);
-            }
-
-            if (!sent) {
-                // Fallback: try sending with mode:'no-cors'. This sends an opaque request
-                // and we can't check the status — treat as best-effort.
-                try {
-                    await fetch(DISCORD_WEBHOOK_URL, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        body
-                    });
-                    sent = true; // optimistic
-                } catch (err2) {
-                    console.error('No-cors fallback failed:', err2);
-                }
+                console.warn('Fetch to webhook failed.', err);
             }
 
             if (sent) {
+                document.querySelector('#contact-status').textContent = currentLanguage === 'fr' ? 'Message envoyé !' : 'Message sent!';
                 submitBtn.innerHTML = '<i class="fas fa-check"></i> Message Sent!';
                 setTimeout(() => {
                     contactForm.reset();
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span data-i18n="contact.submit">Send Message</span><i class="fas fa-paper-plane"></i>';
+                    submitBtn.innerHTML = `<span data-i18n="contact.submit">${translations[currentLanguage]['contact.submit']}</span><i class="fas fa-paper-plane"></i>`;
                 }, 1800);
             } else {
+                document.querySelector('#contact-status').textContent = currentLanguage === 'fr' ? 'Envoi impossible. Veuillez réessayer.' : 'Message could not be sent. Please try again.';
                 submitBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Send Failed';
                 setTimeout(() => {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span data-i18n="contact.submit">Send Message</span><i class="fas fa-paper-plane"></i>';
+                    submitBtn.innerHTML = `<span data-i18n="contact.submit">${translations[currentLanguage]['contact.submit']}</span><i class="fas fa-paper-plane"></i>`;
                 }, 2500);
             }
         });
