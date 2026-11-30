@@ -97,11 +97,14 @@ language sql stable security definer set search_path = public
 as $$
   select json_build_object(
     'code', p.code,
-    'clientName', p.title,
+    'clientName', coalesce(c.name, p.title),
+    'projectName', p.title,
     'currentStatus', p.current_status,
-    'steps', p.steps
+    'steps', p.steps,
+    'updatedAt', p.updated_at
   )
   from public.projects p
+  left join public.clients c on c.id = p.client_id
   where upper(p.code) = upper(trim(p_code))
   limit 1;
 $$;

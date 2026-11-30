@@ -523,7 +523,7 @@
 
         openDrawer(isNew ? 'New project' : 'Edit project', `
             <label>Client <select name="client_id">${clientOptions}</select></label>
-            <label>Project name <span class="hint">the client sees this at the top of their page</span>
+            <label>Project name <span class="hint">e.g. "Wedding photos". Shown under the client's name in the portal</span>
                 <input type="text" name="title" required maxlength="120" value="${esc(project.title)}"></label>
             <label>Tracking code <span class="hint">the client types this into the Client Portal</span>
                 <div class="row" style="flex-wrap:nowrap">

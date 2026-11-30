@@ -82,3 +82,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Pausing:** Supabase pauses free projects that get no activity for a week. Normal visits to your site count as activity. If it ever does pause, log in to supabase.com and click **Restore project**. Until then the homepage falls back to its built-in list of photos.
 - **iPhone photos:** if a photo won't upload, it's probably HEIC. Export it as JPEG first (or set your iPhone camera to *Most Compatible*).
 - **Forgot your password?** Type your email on the login page and click **Forgot password?**.
+
+## Updates
+
+- **Update 2 (portal shows client names):** paste [`supabase/update-2-portal-client-name.sql`](supabase/update-2-portal-client-name.sql) into the SQL Editor and click **Run**. New setups already include it.
