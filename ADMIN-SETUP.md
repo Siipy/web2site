@@ -52,7 +52,7 @@ Both of these are meant to be public. The security rules from step 2 decide what
 
 Open **https://dylanalcoy.com/admin/** and log in with the email and password from step 3. Bookmark it!
 
-Once you've checked that the Client Portal still works with code `JANE01`, delete `tracking.json` from the repo (or ask Claude to). Until then it's still readable by anyone.
+The old public `tracking.json` has been removed: client progress now lives only in the database.
 
 ---
 
