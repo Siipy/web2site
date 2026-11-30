@@ -201,6 +201,13 @@ function initHero() {
     }, 1400);
 }
 
+// Google Drive images (lh3.googleusercontent.com/d/<id>) can be served at a chosen width.
+// Asking for the size we display saves a lot of data compared to the full original.
+function sizedImage(url, width) {
+    if (typeof url !== 'string') return url;
+    return /^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+$/.test(url) ? `${url}=w${width}` : url;
+}
+
 // Gallery
 function initGallery() {
     const galleryGrid = document.querySelector('.gallery-grid');
@@ -310,7 +317,7 @@ function initGallery() {
             if (item.type === 'video') {
                 galleryItem.innerHTML = `
                     <div class="video-thumbnail">
-                        <img src="${escapeHtml(item.thumbnail || '')}" alt="" loading="lazy">
+                        <img src="${escapeHtml(sizedImage(item.thumbnail || '', 900))}" alt="" loading="lazy" decoding="async">
                         <div class="video-hover-player">
                             <video muted loop class="hover-video"></video>
                         </div>
@@ -351,8 +358,8 @@ function initGallery() {
                 });
                 
             } else {
-                galleryItem.innerHTML = `<img src="${escapeHtml(item.src)}" alt="" loading="lazy"><span class="gallery-caption">${caption}<span aria-hidden="true">↗</span></span>`;
-                galleryItem.addEventListener('click', () => openLightbox(item.src, item.caption, item.description));
+                galleryItem.innerHTML = `<img src="${escapeHtml(sizedImage(item.src, 900))}" alt="" loading="lazy" decoding="async"><span class="gallery-caption">${caption}<span aria-hidden="true">↗</span></span>`;
+                galleryItem.addEventListener('click', () => openLightbox(sizedImage(item.src, 2400), item.caption, item.description));
             }
             
             galleryGrid.appendChild(galleryItem);
@@ -385,15 +392,18 @@ function initGallery() {
         });
     });
     
-    // Initial render (show limited set)
+    // Initial render (show limited set). When the database is connected, wait for it instead,
+    // so visitors don't download the built-in photos only to have them replaced a moment later.
     currentFilteredItems = galleryItems;
-    renderGallery(currentFilteredItems, true);
+    const useDb = Boolean(window.siteDb && window.siteDb.enabled());
+    if (!useDb) renderGallery(currentFilteredItems, true);
+    const showBuiltIn = () => { if (!galleryGrid.children.length) renderGallery(currentFilteredItems, !showingAll); };
 
     // Load the gallery from the admin dashboard's database when it is connected.
-    if (window.siteDb && window.siteDb.enabled()) {
+    if (useDb) {
         window.siteDb.request('gallery_items?select=title,description,category,src,thumbnail,priority&published=eq.true&order=priority.asc,created_at.desc')
             .then(rows => {
-                if (!Array.isArray(rows) || rows.length === 0) return;
+                if (!Array.isArray(rows) || rows.length === 0) { showBuiltIn(); return; }
                 galleryItems = rows.map(row => ({
                     src: row.src,
                     category: row.category,
@@ -408,7 +418,7 @@ function initGallery() {
                 currentFilteredItems = filter === 'all' ? galleryItems : galleryItems.filter(item => item.category === filter);
                 renderGallery(currentFilteredItems, !showingAll);
             })
-            .catch(err => console.warn('Could not load gallery from the database, using the built-in list.', err));
+            .catch(err => { console.warn('Could not load gallery from the database, using the built-in list.', err); showBuiltIn(); });
     }
 
     // View more/less toggle
