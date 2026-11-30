@@ -1,0 +1,812 @@
+// Dylan Alcoy site dashboard: gallery, clients and projects, stored in Supabase.
+(function () {
+    'use strict';
+
+    const BUCKET = 'gallery';
+    const MAX_IMAGE_SIDE = 2560;   // photos are shrunk to this size before upload
+    const JPEG_QUALITY = 0.88;
+    const ICONS = ['camera', 'image', 'eye', 'clapperboard', 'video', 'calendar', 'package', 'send', 'download', 'star', 'check', 'circle'];
+    const STATUS_LABELS = { completed: 'Done', current: 'Happening now', pending: 'Not started' };
+    const STANDARD_STEPS = [
+        { title: 'Shoot Booked', icon: 'calendar', description: 'Your shoot is booked in. See you soon!' },
+        { title: 'Shoot Completed', icon: 'camera', description: 'Your session has been completed successfully.' },
+        { title: 'Photo Editing in Progress', icon: 'image', description: "We're carefully selecting and editing the best shots." },
+        { title: 'Draft Gallery Ready', icon: 'eye', description: 'Your preview gallery is ready for review.' },
+        { title: 'Final Delivery', icon: 'package', description: 'Your final files are ready to download.' }
+    ];
+
+    const $ = sel => document.querySelector(sel);
+    const views = ['setup', 'login', 'reset', 'denied', 'app'];
+    const state = { gallery: [], clients: [], projects: [] };
+    let sb = null;
+    let loadedFor = null;
+    let recovering = /type=recovery/.test(window.location.hash);
+
+    // ---------- Small helpers ----------
+    function esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+    function showView(name) {
+        views.forEach(v => { $(`#${v}-view`).hidden = v !== name; });
+    }
+    function toast(message, isError = false) {
+        const el = document.createElement('div');
+        el.className = `toast${isError ? ' error' : ''}`;
+        el.textContent = message;
+        $('#toasts').appendChild(el);
+        setTimeout(() => el.remove(), isError ? 6000 : 3000);
+    }
+    function fail(err, what) {
+        console.error(err);
+        toast(`${what}: ${err && err.message ? err.message : 'something went wrong'}`, true);
+    }
+    function check({ data, error }) {
+        if (error) throw error;
+        return data;
+    }
+    function todayIso() {
+        return new Date().toISOString();
+    }
+    function dateInputValue(iso) {
+        return iso ? String(iso).slice(0, 10) : '';
+    }
+    function prettyDate(iso) {
+        return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    }
+    function titleFromFilename(name) {
+        return name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled';
+    }
+    function isHttpUrl(value) {
+        return /^https?:\/\/\S+$/i.test((value || '').trim());
+    }
+    function storagePrefix() {
+        return `${window.SITE_CONFIG.supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${BUCKET}/`;
+    }
+
+    // ---------- Photo upload ----------
+    async function prepareImage(file) {
+        if (file.type === 'image/gif' || file.type === 'image/svg+xml') {
+            return { blob: file, ext: file.type === 'image/gif' ? 'gif' : 'svg', type: file.type };
+        }
+        let bitmap;
+        try {
+            bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch (e) {
+            throw new Error(`"${file.name}" can't be opened. If it's an iPhone HEIC photo, export it as JPEG first.`);
+        }
+        const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close && bitmap.close();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+        if (!blob) throw new Error(`"${file.name}" couldn't be converted.`);
+        return { blob, ext: 'jpg', type: 'image/jpeg' };
+    }
+
+    async function uploadImage(file) {
+        const { blob, ext, type } = await prepareImage(file);
+        const slug = titleFromFilename(file.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${slug}.${ext}`;
+        check(await sb.storage.from(BUCKET).upload(path, blob, { contentType: type, cacheControl: '31536000' }));
+        return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+
+    async function removeUploaded(url) {
+        if (!url || !url.startsWith(storagePrefix())) return;
+        const path = decodeURIComponent(url.slice(storagePrefix().length));
+        const { error } = await sb.storage.from(BUCKET).remove([path]);
+        if (error) console.warn('Could not remove old file', error);
+    }
+
+    // ---------- Drawer ----------
+    let drawerSubmit = null;
+    function openDrawer(title, html, onSubmit) {
+        $('#drawer-title').textContent = title;
+        $('#drawer-form').innerHTML = html;
+        drawerSubmit = onSubmit;
+        $('#drawer-backdrop').hidden = false;
+        $('#drawer').classList.add('open');
+        $('#drawer').setAttribute('aria-hidden', 'false');
+        const first = $('#drawer-form').querySelector('input:not([type=radio]):not([type=file]), textarea, select');
+        if (first) setTimeout(() => first.focus(), 50);
+    }
+    function closeDrawer() {
+        $('#drawer').classList.remove('open');
+        $('#drawer').setAttribute('aria-hidden', 'true');
+        $('#drawer-backdrop').hidden = true;
+        drawerSubmit = null;
+    }
+    function drawerFoot(saveLabel, withDelete) {
+        return `<div class="drawer-foot">
+            ${withDelete ? '<button type="button" class="btn btn-danger" data-drawer-delete>Delete</button>' : ''}
+            <span class="spacer"></span>
+            <button type="button" class="btn" data-drawer-cancel>Cancel</button>
+            <button type="submit" class="btn btn-primary">${esc(saveLabel)}</button>
+        </div>`;
+    }
+    async function runSave(form, fn) {
+        const btn = form.querySelector('button[type=submit]');
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        try {
+            await fn();
+            closeDrawer();
+        } catch (err) {
+            fail(err, 'Could not save');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = label;
+        }
+    }
+
+    // ---------- Data ----------
+    async function loadAll() {
+        try {
+            const [gallery, clients, projects] = await Promise.all([
+                sb.from('gallery_items').select('*').order('priority', { ascending: true }).order('created_at', { ascending: false }),
+                sb.from('clients').select('*').order('name', { ascending: true }),
+                sb.from('projects').select('*').order('updated_at', { ascending: false })
+            ]);
+            state.gallery = check(gallery);
+            state.clients = check(clients);
+            state.projects = check(projects);
+            renderAll();
+        } catch (err) {
+            fail(err, 'Could not load your data');
+        }
+    }
+    function renderAll() {
+        renderGallery();
+        renderProjects();
+        renderClients();
+    }
+
+    // ================= GALLERY =================
+    function itemThumb(item) {
+        return item.category === 'video' ? (item.thumbnail || '') : item.src;
+    }
+
+    function renderGallery() {
+        const list = $('#gallery-list');
+        if (!state.gallery.length) {
+            list.innerHTML = '<div class="empty" style="grid-column:1/-1">No photos yet. Add your first one above.</div>';
+            return;
+        }
+        list.innerHTML = state.gallery.map((item, i) => `
+            <article class="card${item.published ? '' : ' hidden-item'}">
+                <div class="card-thumb">
+                    ${itemThumb(item) ? `<img src="${esc(itemThumb(item))}" alt="" loading="lazy">` : ''}
+                    <span class="badge">${item.category === 'video' ? '▶ Video' : 'Photo'}${item.published ? '' : ' · Hidden'}</span>
+                    <span class="badge right">#${i + 1}</span>
+                </div>
+                <div class="card-body">
+                    <h3>${esc(item.title)}</h3>
+                    ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+                </div>
+                <div class="card-actions">
+                    <button class="icon-btn" type="button" data-move="${i}" data-dir="-1" title="Move earlier" aria-label="Move earlier" ${i === 0 ? 'disabled' : ''}>↑</button>
+                    <button class="icon-btn" type="button" data-move="${i}" data-dir="1" title="Move later" aria-label="Move later" ${i === state.gallery.length - 1 ? 'disabled' : ''}>↓</button>
+                    <span class="spacer"></span>
+                    <button class="btn btn-small" type="button" data-edit-item="${esc(item.id)}">Edit</button>
+                </div>
+            </article>`).join('');
+    }
+
+    async function moveItem(index, dir) {
+        const target = index + dir;
+        if (target < 0 || target >= state.gallery.length) return;
+        const items = state.gallery.slice();
+        [items[index], items[target]] = [items[target], items[index]];
+        const changed = [];
+        items.forEach((item, i) => {
+            const priority = (i + 1) * 10;
+            if (item.priority !== priority) {
+                item.priority = priority;
+                changed.push(item);
+            }
+        });
+        state.gallery = items;
+        renderGallery();
+        try {
+            await Promise.all(changed.map(item => sb.from('gallery_items').update({ priority: item.priority }).eq('id', item.id).then(check)));
+        } catch (err) {
+            fail(err, 'Could not save the new order');
+            loadAll();
+        }
+    }
+
+    function topPriority() {
+        const min = state.gallery.reduce((m, it) => Math.min(m, it.priority), Infinity);
+        return Number.isFinite(min) ? min - 10 : 100;
+    }
+
+    function openItemEditor(item) {
+        const isNew = !item;
+        item = item || { title: '', description: '', category: 'photo', src: '', thumbnail: '', published: true };
+        const uploaded = url => url && url.startsWith(storagePrefix());
+        openDrawer(isNew ? 'Add to gallery' : 'Edit gallery item', `
+            <div class="segmented" role="radiogroup" aria-label="Type">
+                <label><input type="radio" name="category" value="photo" ${item.category !== 'video' ? 'checked' : ''}>Photo</label>
+                <label><input type="radio" name="category" value="video" ${item.category === 'video' ? 'checked' : ''}>Video</label>
+            </div>
+
+            <div data-for="photo" class="stack">
+                <img class="preview" id="photo-preview" src="${esc(item.category !== 'video' ? item.src : '')}" alt="" ${item.category !== 'video' && item.src ? '' : 'hidden'}>
+                <label>${isNew ? 'Choose a photo' : 'Replace the photo'}<input type="file" name="photoFile" accept="image/*"></label>
+                <p class="or">or</p>
+                <label>Paste a link to a photo <span class="hint">e.g. from Google Drive or S3</span>
+                    <input type="url" name="photoUrl" placeholder="https://…" value="${esc(item.category !== 'video' && !uploaded(item.src) ? item.src : '')}"></label>
+            </div>
+
+            <div data-for="video" class="stack">
+                <label>Video link <span class="hint">an .mp4 link, e.g. from archive.org or S3</span>
+                    <input type="url" name="videoUrl" placeholder="https://….mp4" value="${esc(item.category === 'video' ? item.src : '')}"></label>
+                <img class="preview" id="cover-preview" src="${esc(item.thumbnail || '')}" alt="" ${item.thumbnail ? '' : 'hidden'}>
+                <label>Cover image <input type="file" name="coverFile" accept="image/*"></label>
+                <p class="or">or</p>
+                <label>Paste a link to the cover image
+                    <input type="url" name="coverUrl" placeholder="https://…" value="${esc(item.thumbnail && !uploaded(item.thumbnail) ? item.thumbnail : '')}"></label>
+            </div>
+
+            <label>Title <span class="hint">shown on the photo, e.g. "Coast - 2025"</span>
+                <input type="text" name="title" required maxlength="120" value="${esc(item.title)}"></label>
+            <label>Description <span class="hint">optional, shown when someone opens the photo</span>
+                <textarea name="description" maxlength="600">${esc(item.description || '')}</textarea></label>
+            <label class="check"><input type="checkbox" name="published" ${item.published ? 'checked' : ''}> Show on the website</label>
+            ${drawerFoot(isNew ? 'Add to gallery' : 'Save changes', !isNew)}
+        `, async form => {
+            const fd = new FormData(form);
+            const category = fd.get('category');
+            const title = String(fd.get('title') || '').trim();
+            const row = {
+                title,
+                description: String(fd.get('description') || '').trim() || null,
+                category,
+                published: fd.get('published') === 'on'
+            };
+            const photoFile = form.elements.photoFile.files[0];
+            const coverFile = form.elements.coverFile.files[0];
+            const oldFiles = [];
+
+            if (category === 'photo') {
+                const pasted = String(fd.get('photoUrl') || '').trim();
+                if (photoFile) row.src = await uploadImage(photoFile);
+                else if (pasted) row.src = pasted;
+                else if (!isNew && item.category === 'photo' && item.src) row.src = item.src;
+                else throw new Error('Choose a photo or paste a link to one');
+                if (row.src !== item.src) oldFiles.push(item.src);
+                if (item.thumbnail) oldFiles.push(item.thumbnail);
+                row.thumbnail = null;
+            } else {
+                const videoUrl = String(fd.get('videoUrl') || '').trim();
+                if (!isHttpUrl(videoUrl)) throw new Error('Paste the video link (it should start with https://)');
+                row.src = videoUrl;
+                const pastedCover = String(fd.get('coverUrl') || '').trim();
+                if (coverFile) row.thumbnail = await uploadImage(coverFile);
+                else if (pastedCover) row.thumbnail = pastedCover;
+                else if (!isNew && item.thumbnail) row.thumbnail = item.thumbnail;
+                else throw new Error('Add a cover image so the video has a picture in the gallery');
+                if (item.thumbnail && row.thumbnail !== item.thumbnail) oldFiles.push(item.thumbnail);
+                if (item.category === 'photo' && item.src) oldFiles.push(item.src);
+            }
+            if (row.src && !isHttpUrl(row.src)) throw new Error('Links should start with https://');
+
+            if (isNew) {
+                row.priority = topPriority();
+                check(await sb.from('gallery_items').insert(row));
+                toast(`Added "${title}" to the gallery`);
+            } else {
+                check(await sb.from('gallery_items').update(row).eq('id', item.id));
+                toast(`Saved "${title}"`);
+            }
+            await Promise.all(oldFiles.filter(Boolean).map(removeUploaded));
+            await loadAll();
+        });
+
+        const form = $('#drawer-form');
+        const syncType = () => {
+            const type = form.querySelector('input[name=category]:checked').value;
+            form.querySelectorAll('[data-for]').forEach(el => { el.hidden = el.dataset.for !== type; });
+        };
+        form.querySelectorAll('input[name=category]').forEach(r => r.addEventListener('change', syncType));
+        syncType();
+        const preview = (input, img) => input.addEventListener('change', () => {
+            const file = input.files[0];
+            if (!file) return;
+            img.src = URL.createObjectURL(file);
+            img.hidden = false;
+        });
+        preview(form.elements.photoFile, $('#photo-preview'));
+        preview(form.elements.coverFile, $('#cover-preview'));
+
+        const del = form.querySelector('[data-drawer-delete]');
+        if (del) del.addEventListener('click', async () => {
+            if (!confirm(`Delete "${item.title}" from the gallery? This can't be undone.`)) return;
+            try {
+                check(await sb.from('gallery_items').delete().eq('id', item.id));
+                await Promise.all([removeUploaded(item.src), removeUploaded(item.thumbnail)]);
+                closeDrawer();
+                toast(`Deleted "${item.title}"`);
+                await loadAll();
+            } catch (err) {
+                fail(err, 'Could not delete');
+            }
+        });
+    }
+
+    async function bulkUpload(files) {
+        const photos = Array.from(files).filter(f => f.type.startsWith('image/'));
+        if (!photos.length) return;
+        const msg = $('#bulk-msg');
+        msg.classList.remove('error');
+        let priority = topPriority() - (photos.length - 1) * 10;
+        let done = 0;
+        const problems = [];
+        for (const file of photos) {
+            msg.textContent = `Uploading ${done + 1} of ${photos.length}…`;
+            try {
+                const src = await uploadImage(file);
+                check(await sb.from('gallery_items').insert({ title: titleFromFilename(file.name), category: 'photo', src, priority, published: true }));
+                priority += 10;
+                done++;
+            } catch (err) {
+                console.error(err);
+                problems.push(err.message || file.name);
+            }
+        }
+        msg.textContent = problems.length
+            ? `Added ${done} of ${photos.length}. Problems: ${problems.join(' ')}`
+            : `Added ${done} photo${done === 1 ? '' : 's'} to the top of the gallery. Click Edit on each to give it a proper title.`;
+        msg.classList.toggle('error', problems.length > 0);
+        $('#bulk-input').value = '';
+        await loadAll();
+    }
+
+    // ================= CLIENTS =================
+    function clientName(id) {
+        const c = state.clients.find(c => c.id === id);
+        return c ? c.name : '';
+    }
+
+    function renderClients() {
+        const list = $('#client-list');
+        if (!state.clients.length) {
+            list.innerHTML = '<div class="empty">No clients yet.</div>';
+            return;
+        }
+        list.innerHTML = state.clients.map(c => {
+            const count = state.projects.filter(p => p.client_id === c.id).length;
+            const contact = [c.email, c.phone].filter(Boolean).map(esc).join(' · ');
+            return `<div class="list-row">
+                <div class="list-main">
+                    <h3>${esc(c.name)}</h3>
+                    <p>${contact || 'No contact details'} · ${count} project${count === 1 ? '' : 's'}</p>
+                </div>
+                <div class="list-actions">
+                    <button class="btn btn-small" type="button" data-new-project-for="${esc(c.id)}">+ Project</button>
+                    <button class="btn btn-small" type="button" data-edit-client="${esc(c.id)}">Edit</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function openClientEditor(client) {
+        const isNew = !client;
+        client = client || { name: '', email: '', phone: '', notes: '' };
+        openDrawer(isNew ? 'New client' : 'Edit client', `
+            <label>Name <input type="text" name="name" required maxlength="120" value="${esc(client.name)}"></label>
+            <div class="row">
+                <label>Email <input type="email" name="email" value="${esc(client.email || '')}"></label>
+                <label>Phone <input type="tel" name="phone" value="${esc(client.phone || '')}"></label>
+            </div>
+            <label>Notes <span class="hint">only you can see these</span>
+                <textarea name="notes">${esc(client.notes || '')}</textarea></label>
+            ${drawerFoot(isNew ? 'Add client' : 'Save changes', !isNew)}
+        `, async form => {
+            const fd = new FormData(form);
+            const row = {
+                name: String(fd.get('name')).trim(),
+                email: String(fd.get('email') || '').trim() || null,
+                phone: String(fd.get('phone') || '').trim() || null,
+                notes: String(fd.get('notes') || '').trim() || null
+            };
+            if (isNew) check(await sb.from('clients').insert(row));
+            else check(await sb.from('clients').update(row).eq('id', client.id));
+            toast(isNew ? `Added ${row.name}` : `Saved ${row.name}`);
+            await loadAll();
+        });
+        const del = $('#drawer-form [data-drawer-delete]');
+        if (del) del.addEventListener('click', async () => {
+            if (!confirm(`Delete ${client.name}? Their projects are kept, just without a client attached.`)) return;
+            try {
+                check(await sb.from('clients').delete().eq('id', client.id));
+                closeDrawer();
+                toast(`Deleted ${client.name}`);
+                await loadAll();
+            } catch (err) {
+                fail(err, 'Could not delete');
+            }
+        });
+    }
+
+    // ================= PROJECTS =================
+    function projectProgress(steps) {
+        if (!steps.length) return 0;
+        return Math.round(steps.filter(s => s.status === 'completed').length / steps.length * 100);
+    }
+    function portalLink(code) {
+        return `${new URL('../track.html', window.location.href).href}?code=${encodeURIComponent(code)}`;
+    }
+
+    function renderProjects() {
+        const list = $('#project-list');
+        if (!state.projects.length) {
+            list.innerHTML = '<div class="empty">No projects yet.</div>';
+            return;
+        }
+        list.innerHTML = state.projects.map(p => {
+            const steps = Array.isArray(p.steps) ? p.steps : [];
+            const pct = projectProgress(steps);
+            const client = clientName(p.client_id);
+            const finished = steps.length > 0 && steps.every(s => s.status === 'completed');
+            return `<div class="list-row">
+                <div class="list-main">
+                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span></h3>
+                    <p>${client && client !== p.title ? `${esc(client)} · ` : ''}${esc(p.current_status || 'No status yet')}</p>
+                    <div class="progress" title="${pct}% done"><span style="width:${pct}%"></span></div>
+                </div>
+                <div class="list-actions">
+                    ${finished ? '' : `<button class="btn btn-small" type="button" data-advance="${esc(p.id)}" title="Mark the current step done and move on to the next">✓ Next step</button>`}
+                    <button class="btn btn-small" type="button" data-copy-link="${esc(p.code)}">Copy client link</button>
+                    <button class="btn btn-small" type="button" data-edit-project="${esc(p.id)}">Edit</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function nextStepState(steps) {
+        steps = steps.map(s => ({ ...s }));
+        const cur = steps.findIndex(s => s.status === 'current');
+        if (cur >= 0) {
+            steps[cur].status = 'completed';
+            steps[cur].date = todayIso();
+        }
+        const next = steps.findIndex((s, i) => i > cur && s.status === 'pending');
+        if (next >= 0) {
+            steps[next].status = 'current';
+            steps[next].date = todayIso();
+        }
+        return steps;
+    }
+    function headlineFor(steps) {
+        const current = steps.find(s => s.status === 'current');
+        if (current) return current.title;
+        if (steps.length && steps.every(s => s.status === 'completed')) return 'Project complete';
+        const done = steps.filter(s => s.status === 'completed');
+        return done.length ? done[done.length - 1].title : 'Not started yet';
+    }
+
+    async function advanceProject(id) {
+        const p = state.projects.find(p => p.id === id);
+        if (!p) return;
+        const steps = nextStepState(Array.isArray(p.steps) ? p.steps : []);
+        const status = headlineFor(steps);
+        try {
+            check(await sb.from('projects').update({ steps, current_status: status, updated_at: todayIso() }).eq('id', id));
+            toast(`${p.title}: now "${status}"`);
+            await loadAll();
+        } catch (err) {
+            fail(err, 'Could not update the project');
+        }
+    }
+
+    function makeCode(title) {
+        const base = (title || 'PROJECT').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'PROJ';
+        for (let i = 0; i < 50; i++) {
+            const code = base + String(Math.floor(Math.random() * 90) + 10);
+            if (!state.projects.some(p => p.code.toUpperCase() === code)) return code;
+        }
+        return base + Date.now().toString().slice(-4);
+    }
+
+    function openProjectEditor(project, presetClientId) {
+        const isNew = !project;
+        project = project || { client_id: presetClientId || null, code: '', title: clientName(presetClientId) || '', current_status: '', steps: [] };
+        let steps = (Array.isArray(project.steps) ? project.steps : []).map(s => ({ ...s }));
+
+        const clientOptions = ['<option value="">No client</option>']
+            .concat(state.clients.map(c => `<option value="${esc(c.id)}" ${c.id === project.client_id ? 'selected' : ''}>${esc(c.name)}</option>`))
+            .join('');
+
+        openDrawer(isNew ? 'New project' : 'Edit project', `
+            <label>Client <select name="client_id">${clientOptions}</select></label>
+            <label>Project name <span class="hint">the client sees this at the top of their page</span>
+                <input type="text" name="title" required maxlength="120" value="${esc(project.title)}"></label>
+            <label>Tracking code <span class="hint">the client types this into the Client Portal</span>
+                <div class="row" style="flex-wrap:nowrap">
+                    <input type="text" name="code" required maxlength="20" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" title="Letters and numbers only" style="text-transform:uppercase;font-family:ui-monospace,monospace" value="${esc(project.code)}">
+                    <button type="button" class="btn" id="gen-code" style="flex:0 0 auto">New code</button>
+                </div></label>
+            <label>Status headline <span class="hint">leave empty to use the current step's title</span>
+                <input type="text" name="current_status" maxlength="160" placeholder="Automatic" value="${esc(project.current_status && project.current_status !== headlineFor(steps) ? project.current_status : '')}"></label>
+
+            <p class="section-label">Progress steps</p>
+            <div class="steps" id="steps"></div>
+            <div class="row">
+                <button type="button" class="btn" id="add-step">+ Add step</button>
+                <button type="button" class="btn" id="standard-steps">Use standard steps</button>
+            </div>
+            ${drawerFoot(isNew ? 'Create project' : 'Save changes', !isNew)}
+        `, async form => {
+            const fd = new FormData(form);
+            const code = String(fd.get('code')).trim().toUpperCase();
+            const clash = state.projects.find(p => p.code.toUpperCase() === code && p.id !== project.id);
+            if (clash) throw new Error(`The code ${code} is already used by "${clash.title}"`);
+            const cleanSteps = steps
+                .filter(s => (s.title || '').trim())
+                .map(s => {
+                    const out = { title: s.title.trim(), status: s.status || 'pending', date: s.date || null, description: (s.description || '').trim(), icon: s.icon || 'circle' };
+                    if ((s.url || '').trim()) {
+                        if (!isHttpUrl(s.url)) throw new Error(`The link on "${out.title}" should start with https://`);
+                        out.url = s.url.trim();
+                        out.urlLabel = (s.urlLabel || '').trim() || 'View';
+                    }
+                    return out;
+                });
+            const row = {
+                client_id: fd.get('client_id') || null,
+                title: String(fd.get('title')).trim(),
+                code,
+                current_status: String(fd.get('current_status') || '').trim() || headlineFor(cleanSteps),
+                steps: cleanSteps,
+                updated_at: todayIso()
+            };
+            if (isNew) check(await sb.from('projects').insert(row));
+            else check(await sb.from('projects').update(row).eq('id', project.id));
+            toast(isNew ? `Created ${row.title} (${code})` : `Saved ${row.title}`);
+            await loadAll();
+        });
+
+        const form = $('#drawer-form');
+        const stepsEl = $('#steps');
+        if (!project.code) form.elements.code.value = makeCode(project.title);
+        $('#gen-code').addEventListener('click', () => { form.elements.code.value = makeCode(form.elements.title.value); });
+
+        function renderSteps() {
+            if (!steps.length) {
+                stepsEl.innerHTML = '<div class="empty">No steps yet. Add your own, or start from the standard ones.</div>';
+                return;
+            }
+            stepsEl.innerHTML = steps.map((s, i) => `
+                <div class="step status-${esc(s.status || 'pending')}" data-i="${i}">
+                    <div class="step-top">
+                        <span class="step-num">${i + 1}</span>
+                        <select data-field="status" aria-label="Step status" style="width:auto">
+                            ${Object.entries(STATUS_LABELS).map(([v, l]) => `<option value="${v}" ${s.status === v ? 'selected' : ''}>${l}</option>`).join('')}
+                        </select>
+                        <span class="spacer"></span>
+                        <button type="button" class="icon-btn" data-step-move="-1" aria-label="Move step up" ${i === 0 ? 'disabled' : ''}>↑</button>
+                        <button type="button" class="icon-btn" data-step-move="1" aria-label="Move step down" ${i === steps.length - 1 ? 'disabled' : ''}>↓</button>
+                        <button type="button" class="icon-btn" data-step-remove aria-label="Remove step">✕</button>
+                    </div>
+                    <div class="row">
+                        <label style="flex:2 1 12rem">Step <input type="text" data-field="title" value="${esc(s.title || '')}" placeholder="e.g. Shoot Completed"></label>
+                        <label>Date <input type="date" data-field="date" value="${esc(dateInputValue(s.date))}"></label>
+                    </div>
+                    <label>Message to the client <textarea data-field="description" rows="2">${esc(s.description || '')}</textarea></label>
+                    <div class="row">
+                        <label>Icon <select data-field="icon">${ICONS.map(ic => `<option ${s.icon === ic ? 'selected' : ''}>${ic}</option>`).join('')}</select></label>
+                        <label style="flex:2 1 12rem">Link <span class="hint">optional, e.g. their gallery</span><input type="url" data-field="url" value="${esc(s.url || '')}" placeholder="https://…"></label>
+                    </div>
+                    <label>Link button text <input type="text" data-field="urlLabel" value="${esc(s.urlLabel || '')}" placeholder="View Gallery"></label>
+                </div>`).join('');
+        }
+
+        stepsEl.addEventListener('input', e => {
+            const stepEl = e.target.closest('.step');
+            const field = e.target.dataset.field;
+            if (!stepEl || !field) return;
+            const s = steps[Number(stepEl.dataset.i)];
+            if (field === 'date') s.date = e.target.value ? `${e.target.value}T12:00:00Z` : null;
+            else s[field] = e.target.value;
+            if (field === 'status') {
+                stepEl.className = `step status-${s.status}`;
+                if (s.status !== 'pending' && !s.date) {
+                    s.date = todayIso();
+                    stepEl.querySelector('[data-field=date]').value = dateInputValue(s.date);
+                }
+            }
+        });
+        stepsEl.addEventListener('click', e => {
+            const stepEl = e.target.closest('.step');
+            if (!stepEl) return;
+            const i = Number(stepEl.dataset.i);
+            if (e.target.closest('[data-step-remove]')) {
+                steps.splice(i, 1);
+                renderSteps();
+            } else if (e.target.closest('[data-step-move]')) {
+                const j = i + Number(e.target.closest('[data-step-move]').dataset.stepMove);
+                if (j < 0 || j >= steps.length) return;
+                [steps[i], steps[j]] = [steps[j], steps[i]];
+                renderSteps();
+            }
+        });
+        $('#add-step').addEventListener('click', () => {
+            steps.push({ title: '', status: steps.length ? 'pending' : 'current', date: steps.length ? null : todayIso(), description: '', icon: 'circle' });
+            renderSteps();
+            const inputs = stepsEl.querySelectorAll('[data-field=title]');
+            inputs[inputs.length - 1].focus();
+        });
+        $('#standard-steps').addEventListener('click', () => {
+            if (steps.length && !confirm('Replace the current steps with the standard ones?')) return;
+            steps = STANDARD_STEPS.map((s, i) => ({ ...s, status: i === 0 ? 'current' : 'pending', date: i === 0 ? todayIso() : null }));
+            renderSteps();
+        });
+        renderSteps();
+
+        const del = form.querySelector('[data-drawer-delete]');
+        if (del) del.addEventListener('click', async () => {
+            if (!confirm(`Delete the project "${project.title}" (${project.code})? The client's tracking code will stop working.`)) return;
+            try {
+                check(await sb.from('projects').delete().eq('id', project.id));
+                closeDrawer();
+                toast(`Deleted ${project.title}`);
+                await loadAll();
+            } catch (err) {
+                fail(err, 'Could not delete');
+            }
+        });
+    }
+
+    // ---------- Auth ----------
+    async function route(session) {
+        if (recovering) return showView('reset');
+        if (!session) {
+            loadedFor = null;
+            return showView('login');
+        }
+        if (loadedFor === session.user.id) return;
+        const { data: ok, error } = await sb.rpc('is_admin');
+        if (error || !ok) {
+            $('#denied-email').textContent = session.user.email;
+            return showView('denied');
+        }
+        loadedFor = session.user.id;
+        showView('app');
+        loadAll();
+    }
+
+    function wireEvents() {
+        $('#login-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const msg = $('#login-msg');
+            msg.classList.remove('error');
+            msg.textContent = 'Logging in…';
+            const { error } = await sb.auth.signInWithPassword({ email: $('#login-email').value.trim(), password: $('#login-password').value });
+            if (error) {
+                msg.textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message;
+                msg.classList.add('error');
+            } else {
+                msg.textContent = '';
+            }
+        });
+        $('#forgot-btn').addEventListener('click', async () => {
+            const email = $('#login-email').value.trim();
+            const msg = $('#login-msg');
+            if (!email) {
+                msg.textContent = 'Type your email above first, then click "Forgot password?" again.';
+                return;
+            }
+            const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
+            msg.classList.toggle('error', Boolean(error));
+            msg.textContent = error ? error.message : 'Check your email for a link to choose a new password.';
+        });
+        $('#reset-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const msg = $('#reset-msg');
+            const { error } = await sb.auth.updateUser({ password: $('#reset-password').value });
+            if (error) {
+                msg.textContent = error.message;
+                msg.classList.add('error');
+                return;
+            }
+            recovering = false;
+            history.replaceState(null, '', window.location.pathname);
+            toast('Password saved');
+            const { data } = await sb.auth.getSession();
+            route(data.session);
+        });
+        document.querySelectorAll('[data-action=logout]').forEach(btn => btn.addEventListener('click', () => sb.auth.signOut()));
+
+        // Tabs
+        document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => selectTab(tab.dataset.tab)));
+
+        // Gallery
+        $('#add-item-btn').addEventListener('click', () => openItemEditor(null));
+        $('#bulk-input').addEventListener('change', e => bulkUpload(e.target.files));
+        const dz = $('#dropzone');
+        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+        dz.addEventListener('drop', e => bulkUpload(e.dataTransfer.files));
+        $('#gallery-list').addEventListener('click', e => {
+            const move = e.target.closest('[data-move]');
+            if (move) return moveItem(Number(move.dataset.move), Number(move.dataset.dir));
+            const edit = e.target.closest('[data-edit-item]');
+            if (edit) openItemEditor(state.gallery.find(it => it.id === edit.dataset.editItem));
+        });
+
+        // Clients
+        $('#add-client-btn').addEventListener('click', () => openClientEditor(null));
+        $('#client-list').addEventListener('click', e => {
+            const edit = e.target.closest('[data-edit-client]');
+            if (edit) return openClientEditor(state.clients.find(c => c.id === edit.dataset.editClient));
+            const np = e.target.closest('[data-new-project-for]');
+            if (np) openProjectEditor(null, np.dataset.newProjectFor);
+        });
+
+        // Projects
+        $('#add-project-btn').addEventListener('click', () => openProjectEditor(null));
+        $('#project-list').addEventListener('click', async e => {
+            const edit = e.target.closest('[data-edit-project]');
+            if (edit) return openProjectEditor(state.projects.find(p => p.id === edit.dataset.editProject));
+            const adv = e.target.closest('[data-advance]');
+            if (adv) return advanceProject(adv.dataset.advance);
+            const copy = e.target.closest('[data-copy-link]');
+            if (copy) {
+                const link = portalLink(copy.dataset.copyLink);
+                try {
+                    await navigator.clipboard.writeText(link);
+                    toast('Link copied. Send it to your client.');
+                } catch (err) {
+                    prompt('Copy this link for your client:', link);
+                }
+            }
+        });
+
+        // Drawer
+        $('#drawer-close').addEventListener('click', closeDrawer);
+        $('#drawer-backdrop').addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerSubmit) closeDrawer(); });
+        $('#drawer-form').addEventListener('click', e => { if (e.target.closest('[data-drawer-cancel]')) closeDrawer(); });
+        $('#drawer-form').addEventListener('submit', e => {
+            e.preventDefault();
+            if (drawerSubmit) runSave(e.target, () => drawerSubmit(e.target));
+        });
+    }
+
+    function selectTab(name) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+        document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== `tab-${name}`; });
+        try { localStorage.setItem('admin-tab', name); } catch (e) { /* ignore */ }
+    }
+
+    // ---------- Start ----------
+    function start() {
+        if (!window.siteDb || !window.siteDb.enabled()) return showView('setup');
+        if (!window.supabase) {
+            showView('setup');
+            $('#setup-view p').textContent = "The dashboard's login library didn't load. Check your internet connection and refresh.";
+            return;
+        }
+        sb = window.supabase.createClient(window.SITE_CONFIG.supabaseUrl, window.SITE_CONFIG.supabaseAnonKey);
+        wireEvents();
+        try {
+            const saved = localStorage.getItem('admin-tab');
+            if (['gallery', 'projects', 'clients'].includes(saved)) selectTab(saved);
+        } catch (e) { /* ignore */ }
+        sb.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY') {
+                recovering = true;
+                return showView('reset');
+            }
+            if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
+            // Run outside the auth callback, as Supabase recommends.
+            setTimeout(() => route(session), 0);
+        });
+    }
+
+    start();
+})();

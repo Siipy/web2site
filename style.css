@@ -598,6 +598,15 @@ body {
     margin-top: 1rem;
 }
 
+.lightbox-description {
+    display: block;
+    max-width: 60ch;
+    margin: .5rem auto 0;
+    font-size: .9rem;
+    opacity: .75;
+    line-height: 1.5;
+}
+
 /* Animations */
 @keyframes fadeInUp {
     from {
