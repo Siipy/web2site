@@ -2,9 +2,10 @@
 let hoverPlayer;
 let hoverPlayerContainer;
 let hoverTimeout;
-// If you want to send directly from the browser, put your webhook here.
-// WARNING: exposing the webhook in client-side code allows anyone to use it.
-const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1444689979015168050/_2Gvzu5AhHNxOJmnGqySUsW_CYm5x0SshnHOUvJmxl1XRpD1YZbFb-U5ocTZTp2bCCjl';
+// Contact form submissions go to Formspree (https://formspree.io), which emails them on.
+// Replace YOUR_FORM_ID with the ID from your form's endpoint, e.g. https://formspree.io/f/abcdwxyz -> 'abcdwxyz'.
+const FORMSPREE_FORM_ID = 'YOUR_FORM_ID';
+const FORMSPREE_ENDPOINT = `https://formspree.io/f/${FORMSPREE_FORM_ID}`;
 
 // Internationalization
 const translations = {
@@ -496,36 +497,26 @@ function initContactForm() {
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
             submitBtn.disabled = true;
 
-            // Build Discord embed
-            const safeMessage = message.length > 1900 ? message.slice(0, 1897) + '...' : message;
-            const embed = {
-                title: 'New contact form submission',
-                fields: [
-                    { name: 'Name', value: name, inline: true },
-                    { name: 'Email', value: email, inline: true },
-                    { name: 'Message', value: safeMessage, inline: false }
-                ],
-                timestamp: new Date().toISOString()
-            };
+            const formData = new FormData(contactForm);
+            formData.set('_subject', `New enquiry from ${name}`);
 
-            const body = JSON.stringify({ embeds: [embed] });
-
-            // Only report success when the server confirms delivery.
+            // Only report success when Formspree confirms delivery.
             let sent = false;
             try {
-                const res = await fetch(DISCORD_WEBHOOK_URL, {
+                const res = await fetch(FORMSPREE_ENDPOINT, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body
+                    headers: { 'Accept': 'application/json' },
+                    body: formData
                 });
 
-                if (res && res.ok) {
+                if (res.ok) {
                     sent = true;
                 } else {
-                    console.warn('Discord webhook POST returned non-ok, status:', res && res.status);
+                    const data = await res.json().catch(() => ({}));
+                    console.warn('Formspree returned status', res.status, data.errors || '');
                 }
             } catch (err) {
-                console.warn('Fetch to webhook failed.', err);
+                console.warn('Contact form request failed.', err);
             }
 
             if (sent) {
