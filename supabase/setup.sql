@@ -31,7 +31,7 @@ create table if not exists public.gallery_items (
   description text,
   category    text not null default 'photo' check (category in ('photo', 'video')),
   src         text not null,             -- photo URL, or video URL for videos
-  thumbnail   text,                      -- cover image for videos
+  thumbnail   text,                      -- cover image for videos; small grid copy for photos
   priority    integer not null default 100,  -- lower shows first
   published   boolean not null default true,
   created_at  timestamptz not null default now()
