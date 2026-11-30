@@ -1,450 +1,321 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Client Portal - Dylan Alcoy</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>Client Portal | Dylan Alcoy</title>
+    <meta name="description" content="Check the progress of your shoot with Dylan Alcoy.">
+    <meta name="robots" content="noindex">
     <link rel="icon" type="image/x-icon" href="da.ico">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Space Grotesk', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#f0fdf4',
-                            100: '#dcfce7',
-                            400: '#4ade80',
-                            500: '#22c55e',
-                            600: '#16a34a',
-                        }
-                    },
-                    animation: {
-                        'fade-in': 'fadeIn 0.5s ease-out',
-                        'slide-up': 'slideUp 0.5s ease-out',
-                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    },
-                    keyframes: {
-                        fadeIn: {
-                            '0%': { opacity: '0' },
-                            '100%': { opacity: '1' },
-                        },
-                        slideUp: {
-                            '0%': { opacity: '0', transform: 'translateY(20px)' },
-                            '100%': { opacity: '1', transform: 'translateY(0)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        .glass-panel {
-            background: rgba(23, 23, 23, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        :root {
+            --gold: #d4a979;
+            --gold-soft: #c5a17e;
+            --dark: #111310;
+            --panel: #1a1c18;
+            --line: #343730;
+            --light: #f3f0e8;
+            --text: #deded5;
+            --muted: #a4a79e;
+            --faint: #6f7269;
         }
-        .timeline-line {
-            background: linear-gradient(to bottom, #22c55e 0%, #22c55e var(--progress, 0%), rgba(255,255,255,0.1) var(--progress, 0%), rgba(255,255,255,0.1) 100%);
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--dark);
+            color: var(--text);
+            font-family: Arial, Helvetica, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
-        .search-glow:focus-within {
-            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2), 0 0 20px rgba(34, 197, 94, 0.15);
+        a { color: inherit; }
+        button, input { font: inherit; }
+        :focus-visible { outline: 2px solid #e4b989; outline-offset: 4px; }
+
+        /* Header and footer, matching the main site */
+        .top {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+            padding: 1.6rem 6%;
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
         }
-        .step-card {
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        .logo { color: var(--light); font-size: .9rem; letter-spacing: .06em; font-weight: 800; text-decoration: none; }
+        .logo span { font-weight: 400; }
+        .logo .dot { color: var(--gold); font-weight: 800; }
+        .back { color: #c6c7c0; font-size: .75rem; text-decoration: none; }
+        .back:hover { color: #fff; }
+        .foot {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+            margin-top: auto; padding: 2rem 6%;
+            border-top: 1px solid var(--line); color: var(--muted); font-size: .7rem;
         }
-        .step-card:hover {
-            transform: translateX(8px);
+        .foot a { text-decoration: none; }
+        .foot a:hover { color: var(--light); }
+
+        main { width: 100%; max-width: 860px; margin: 0 auto; padding: 6rem 6% 7rem; }
+
+        .eyebrow {
+            display: flex; align-items: center; gap: .65rem; margin: 0;
+            color: var(--gold-soft); text-transform: uppercase;
+            font-size: .65rem; font-weight: 700; letter-spacing: .18em;
         }
-        .loader {
-            border-top-color: #22c55e;
-            -webkit-animation: spinner 1.5s linear infinite;
-            animation: spinner 1.5s linear infinite;
+        .eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+        h1, h2 {
+            font-family: Georgia, 'Times New Roman', serif; font-weight: 400;
+            color: var(--light); letter-spacing: -.04em; line-height: 1;
         }
-        @keyframes spinner {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        h1 { font-size: clamp(3rem, 7vw, 5rem); margin: 1.4rem 0 1.2rem; }
+        h1 em { color: #cba27b; }
+        .intro { max-width: 440px; margin: 0 0 3rem; color: var(--muted); font-size: .95rem; line-height: 1.8; }
+
+        /* Code entry */
+        .lookup { display: flex; gap: 0; max-width: 560px; border: 1px solid #55574e; }
+        .lookup:focus-within { border-color: var(--gold); }
+        .lookup label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+        .lookup input {
+            flex: 1; min-width: 0; padding: 1.1rem 1.2rem;
+            background: transparent; border: 0; outline: 0; color: #fff;
+            font-size: 1rem; letter-spacing: .14em; text-transform: uppercase;
+        }
+        .lookup input::placeholder { color: #92958c; letter-spacing: .08em; text-transform: none; }
+        .lookup button {
+            padding: 0 1.6rem; border: 0; cursor: pointer;
+            background: var(--gold); color: #171814;
+            font-size: .75rem; font-weight: 700; letter-spacing: .02em;
+        }
+        .lookup button:hover { background: #e6c5a2; }
+        .lookup button:disabled { opacity: .6; cursor: wait; }
+        .hint { margin: 1rem 0 0; color: var(--faint); font-size: .8rem; line-height: 1.6; }
+        .message { margin: 2.5rem 0 0; padding-left: 1rem; border-left: 2px solid var(--gold); color: var(--text); font-size: .9rem; line-height: 1.7; }
+        .message.error { border-left-color: #c9705f; }
+        .message button { margin-left: .4rem; padding: 0; border: 0; background: none; color: var(--gold); cursor: pointer; text-decoration: underline; font-size: inherit; }
+
+        /* Result */
+        .result { margin-top: 5rem; padding-top: 3rem; border-top: 1px solid var(--line); }
+        .result-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; margin-bottom: 3.5rem; }
+        .result h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 1rem 0 .6rem; }
+        .project { margin: 0; color: var(--muted); font-size: .95rem; }
+        .code { margin: .6rem 0 0; color: var(--faint); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
+        .now { text-align: right; }
+        .now span { display: block; color: var(--faint); font-size: .65rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin-bottom: .5rem; }
+        .now strong { color: var(--light); font-family: Georgia, 'Times New Roman', serif; font-size: 1.35rem; font-weight: 400; }
+        .bar { height: 1px; background: var(--line); margin-bottom: 3rem; position: relative; }
+        .bar i { position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold); }
+
+        /* Steps */
+        .steps { list-style: none; margin: 0; padding: 0; }
+        .step { display: grid; grid-template-columns: 3.2rem 1fr; gap: 0 1.2rem; position: relative; padding-bottom: 2.6rem; }
+        .step:last-child { padding-bottom: 0; }
+        .step::before { content: ''; position: absolute; left: calc(1.6rem - .5px); top: 3.2rem; bottom: 0; width: 1px; background: var(--line); }
+        .step:last-child::before { display: none; }
+        .step.done::before { background: #6b5a44; }
+        .num {
+            width: 3.2rem; height: 3.2rem; display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--line); border-radius: 50%;
+            color: var(--faint); font-family: Georgia, 'Times New Roman', serif; font-size: 1.1rem;
+        }
+        .done .num { border-color: #6b5a44; color: var(--gold); }
+        .current .num { background: var(--gold); border-color: var(--gold); color: #171814; }
+        .step-body { padding-top: .35rem; }
+        .step-meta { margin: 0 0 .35rem; color: var(--faint); font-size: .65rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .done .step-meta { color: var(--gold-soft); }
+        .current .step-meta { color: var(--gold); }
+        .step h3 { margin: 0; color: var(--light); font-size: 1.05rem; font-weight: 700; }
+        .pending h3 { color: #8b8e84; font-weight: 400; }
+        .step p.desc { margin: .45rem 0 0; color: var(--muted); font-size: .9rem; line-height: 1.7; max-width: 560px; }
+        .step a.link {
+            display: inline-flex; gap: .8rem; margin-top: 1rem; padding: .75rem 1.1rem;
+            border: 1px solid #55574e; color: var(--light); text-decoration: none;
+            font-size: .75rem; font-weight: 700;
+        }
+        .step a.link:hover { background: #e9e5da; border-color: #e9e5da; color: #151712; }
+
+        .loading { margin-top: 2.5rem; color: var(--muted); font-size: .85rem; letter-spacing: .04em; }
+
+        [hidden] { display: none !important; }
+
+        @media (max-width: 600px) {
+            .top { padding: 1.1rem 5%; }
+            main { padding: 3.5rem 5% 5rem; }
+            .lookup { flex-direction: column; }
+            .lookup button { padding: 1rem; }
+            .result { margin-top: 3.5rem; }
+            .now { text-align: left; }
+            .step { grid-template-columns: 2.6rem 1fr; gap: 0 1rem; }
+            .num { width: 2.6rem; height: 2.6rem; font-size: 1rem; }
+            .step::before { left: calc(1.3rem - .5px); top: 2.6rem; }
+            .now { width: 100%; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .result { animation: rise .5s ease both; }
+            @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
         }
     </style>
 </head>
-<body class="bg-neutral-950 text-neutral-100 min-h-screen font-sans">
-
-    <!-- Background Elements -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute -top-40 -right-40 w-96 h-96 bg-green-500/10 rounded-full blur-3xl"></div>
-        <div class="absolute top-1/2 -left-40 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl"></div>
-        <div class="absolute bottom-0 right-1/4 w-64 h-64 bg-green-400/5 rounded-full blur-3xl"></div>
-    </div>
-
-    <!-- Header -->
-    <header class="relative z-10 border-b border-white/10 glass-panel">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/20">
-                    <i data-lucide="camera" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h1 class="font-display font-bold text-xl tracking-tight">Dylan Alcoy</h1>
-                    <p class="text-xs text-neutral-400 uppercase tracking-wider font-medium">Client Portal</p>
-                </div>
-            </div>
-            <a href="/" class="text-sm text-neutral-400 hover:text-white transition-colors flex items-center gap-2">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Back to Site
-            </a>
-        </div>
+<body>
+    <header class="top">
+        <a class="logo" href="/">DYLAN<span> ALCOY</span><span class="dot">.</span></a>
+        <a class="back" href="/">Back to site ↗</a>
     </header>
 
-    <!-- Main Content -->
-    <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+    <main>
+        <p class="eyebrow">Client portal</p>
+        <h1>Where's my <em>shoot?</em></h1>
+        <p class="intro">Enter the code I sent you to see where your project is up to, and find your galleries and edits as soon as they're ready.</p>
 
-        <!-- Search Section -->
-        <div class="max-w-2xl mx-auto text-center mb-16 animate-fade-in">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-medium mb-6">
-                <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                Live Tracking Available
-            </div>
-            <h2 class="font-display text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
-                Track Your Shoot
-            </h2>
-            <p class="text-neutral-400 text-lg mb-8 max-w-md mx-auto">
-                Enter your unique tracking code to view the real-time status of your shoot.
-            </p>
+        <form class="lookup" id="lookupForm">
+            <label for="trackingInput">Your code</label>
+            <input id="trackingInput" type="text" placeholder="Your code, e.g. JANE01" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button id="trackBtn" type="submit">Check progress</button>
+        </form>
+        <p class="hint">It's on your invoice, or in the message I sent you.</p>
 
-            <div class="search-glow rounded-2xl transition-all duration-300">
-                <div class="glass-panel rounded-2xl p-2 flex flex-col sm:flex-row gap-2 shadow-2xl shadow-black/50">
-                    <div class="flex-1 relative">
-                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500">
-                            <i data-lucide="search" class="w-5 h-5"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            id="trackingInput" 
-                            placeholder="Enter tracking code" 
-                            class="w-full bg-transparent border-0 outline-none text-white placeholder-neutral-500 pl-12 pr-4 py-4 text-lg uppercase tracking-wider font-mono"
-                            maxlength="20"
-                        >
-                    </div>
-                    <button 
-                        id="trackBtn"
-                        class="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-lg shadow-green-500/25"
-                    >
-                        <span>Track</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </button>
+        <p class="loading" id="loadingState" role="status" hidden>Looking that up…</p>
+        <p class="message error" id="errorState" role="alert" hidden></p>
+
+        <section class="result" id="resultsSection" aria-live="polite" hidden>
+            <div class="result-head">
+                <div>
+                    <p class="eyebrow">Your project</p>
+                    <h2 id="clientName"></h2>
+                    <p class="project" id="projectName" hidden></p>
+                    <p class="code">Code <span id="trackingCode"></span></p>
+                </div>
+                <div class="now">
+                    <span>Right now</span>
+                    <strong id="statusText"></strong>
                 </div>
             </div>
-            
-            <p class="text-neutral-600 text-sm mt-4">
-                This is your invoice id or a unique code provided to you by phone/email <span class="text-neutral-400 cursor-pointer hover:text-green-400 transition-colors"
-            </p>
-        </div>
-
-        <!-- Loading State -->
-        <div id="loadingState" class="hidden max-w-2xl mx-auto">
-            <div class="glass-panel rounded-2xl p-12 text-center">
-                <div class="loader ease-linear rounded-full border-4 border-t-4 border-neutral-800 h-12 w-12 mb-4 mx-auto"></div>
-                <p class="text-neutral-400 animate-pulse">Retrieving tracking information...</p>
-            </div>
-        </div>
-
-        <!-- Error State -->
-        <div id="errorState" class="hidden max-w-2xl mx-auto animate-fade-in">
-            <div class="glass-panel rounded-2xl p-8 border-red-500/20 bg-red-500/5">
-                <div class="flex items-start gap-4">
-                    <div class="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="package-x" class="w-6 h-6 text-red-500"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-display text-xl font-semibold text-white mb-1">Tracking Code Not Found</h3>
-                        <p class="text-neutral-400 mb-4">We couldn't find any records matching that code. Please double-check and try again.</p>
-                        <button onclick="resetSearch()" class="text-red-400 hover:text-red-300 text-sm font-medium flex items-center gap-1 transition-colors">
-                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            Try Again
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Results Section -->
-        <div id="resultsSection" class="hidden animate-slide-up">
-            <!-- Client Info Card -->
-            <div class="glass-panel rounded-2xl p-6 sm:p-8 mb-8 border-l-4 border-l-green-500">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <div class="text-neutral-400 text-sm font-medium uppercase tracking-wider mb-1">Client</div>
-                        <h3 id="clientName" class="font-display text-2xl sm:text-3xl font-bold text-white mb-1">--</h3>
-                        <div class="flex items-center gap-2 text-neutral-400">
-                            <i data-lucide="hash" class="w-4 h-4"></i>
-                            <span id="trackingCode" class="font-mono text-sm">--</span>
-                        </div>
-                    </div>
-                    <div class="text-left sm:text-right">
-                        <div class="text-neutral-400 text-sm font-medium uppercase tracking-wider mb-1">Current Status</div>
-                        <div id="currentStatus" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 border border-neutral-700 text-white font-medium">
-                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                            <span id="statusText">--</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Timeline -->
-            <div class="glass-panel rounded-2xl p-6 sm:p-8" id="timelineContainer">
-                <h4 class="font-display text-lg font-semibold mb-8 flex items-center gap-2">
-                    <i data-lucide="route" class="w-5 h-5 text-green-500"></i>
-                    Progress Timeline
-                </h4>
-                
-                <div class="relative">
-                    <!-- Vertical Line -->
-                    <div id="progressLine" class="absolute left-6 sm:left-8 top-0 w-0.5 h-full timeline-line rounded-full"></div>
-                    
-                    <!-- Steps Container -->
-                    <div id="stepsContainer" class="space-y-8">
-                        <!-- Steps will be inserted here dynamically -->
-                    </div>
-                </div>
-            </div>
-        </div>
-
+            <div class="bar" aria-hidden="true"><i id="progressFill"></i></div>
+            <ol class="steps" id="stepsContainer"></ol>
+        </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="relative z-10 border-t border-white/10 mt-20">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-neutral-500 text-sm">
-                <p>&copy; 2026 Dylan Alcoy. All rights reserved.</p>
-                <div class="flex items-center gap-4">
-                    <a href="#" class="hover:text-white transition-colors">Privacy</a>
-                    <a href="#" class="hover:text-white transition-colors">Terms</a>
-                    <a href="#" class="hover:text-white transition-colors">Contact</a>
-                </div>
-            </div>
-        </div>
+    <footer class="foot">
+        <a class="logo" href="/">DYLAN<span> ALCOY</span><span class="dot">.</span></a>
+        <p>Questions about your project? <a href="/#contact">Get in touch</a></p>
     </footer>
 
     <script src="site-config.js"></script>
     <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
+        const $ = id => document.getElementById(id);
+        const STATUS_TEXT = { completed: 'Done', current: 'In progress', pending: 'Up next' };
 
-        function escapeHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        }
         function safeUrl(value) {
-            return /^https?:\/\//i.test(value || '') ? escapeHtml(value) : '';
+            return /^https?:\/\//i.test(value || '') ? value : '';
+        }
+        function formatDate(value) {
+            const d = value ? new Date(value) : null;
+            return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        }
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
         }
 
-
-        let trackingData = [];
-
-        // Load tracking data
-        async function loadTrackingData() {
-            const loadingEl = document.getElementById('loadingState');
-            const input = document.getElementById('trackingInput');
-            const code = input.value.trim().toUpperCase();
-            
-            if (!code) {
-                input.focus();
-                input.classList.add('ring-2', 'ring-red-500/50');
-                setTimeout(() => input.classList.remove('ring-2', 'ring-red-500/50'), 1000);
-                return;
+        async function findProject(code) {
+            if (window.siteDb && window.siteDb.enabled()) {
+                // Only this one code is looked up, so other clients' details stay private.
+                return window.siteDb.request('rpc/get_project_by_code', {
+                    method: 'POST',
+                    body: JSON.stringify({ p_code: code })
+                });
             }
+            return null;
+        }
 
-            // Show loading
-            document.getElementById('resultsSection').classList.add('hidden');
-            document.getElementById('errorState').classList.add('hidden');
-            loadingEl.classList.remove('hidden');
+        async function lookUp(code) {
+            code = (code || '').trim().toUpperCase();
+            const input = $('trackingInput');
+            if (!code) { input.focus(); return; }
+            input.value = code;
+
+            $('resultsSection').hidden = true;
+            $('errorState').hidden = true;
+            $('loadingState').hidden = false;
+            $('trackBtn').disabled = true;
 
             try {
-                let result = null;
-                if (window.siteDb && window.siteDb.enabled()) {
-                    // Ask the database for this one code only, so other clients stay private.
-                    result = await window.siteDb.request('rpc/get_project_by_code', {
-                        method: 'POST',
-                        body: JSON.stringify({ p_code: code })
-                    });
+                const project = await findProject(code);
+                if (project) {
+                    showProject(project);
+                    history.replaceState(null, '', `?code=${encodeURIComponent(code)}`);
                 } else {
-                    // Old way, used until the dashboard's database is connected.
-                    const response = await fetch(`tracking.json?v=${new Date().getTime()}`);
-                    if (response.ok) {
-                        trackingData = await response.json();
-                        result = trackingData.find(t => t.code.toUpperCase() === code) || null;
-                    }
+                    showError(`I couldn't find a project with the code ${code}. Check it matches the one I sent you.`);
                 }
-                
-                // Wait a bit for UX (feels more premium with slight delay)
-                await new Promise(r => setTimeout(r, 800));
-                
-                loadingEl.classList.add('hidden');
-                
-                if (result) {
-                    displayResults(result);
-                } else {
-                    document.getElementById('errorState').classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                loadingEl.classList.add('hidden');
-                document.getElementById('errorState').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showError("Something went wrong loading your project. Please try again in a minute.");
+            } finally {
+                $('loadingState').hidden = true;
+                $('trackBtn').disabled = false;
             }
         }
 
-        function displayResults(data) {
-            const resultsSection = document.getElementById('resultsSection');
-            
-            // Update client info
-            document.getElementById('clientName').textContent = data.clientName;
-            document.getElementById('trackingCode').textContent = data.code;
-            document.getElementById('statusText').textContent = data.currentStatus;
-            
-            // Generate timeline
-            generateTimeline(Array.isArray(data.steps) ? data.steps : []);
-            
-            // Show results
-            resultsSection.classList.remove('hidden');
-            
-            // Scroll to results on mobile
-            if (window.innerWidth < 640) {
-                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-            
-            // Re-init icons for dynamic content
-            lucide.createIcons();
+        function showError(text) {
+            const box = $('errorState');
+            box.textContent = text;
+            const retry = el('button', '', 'Try another code');
+            retry.type = 'button';
+            retry.addEventListener('click', () => { box.hidden = true; $('trackingInput').select(); $('trackingInput').focus(); });
+            box.appendChild(retry);
+            box.hidden = false;
         }
 
-        function generateTimeline(steps) {
-            const container = document.getElementById('stepsContainer');
-            const progressLine = document.getElementById('progressLine');
-            container.innerHTML = '';
-            
-            // Calculate progress percentage
-            const totalSteps = steps.length;
-            const completedSteps = steps.filter(s => s.status === 'completed').length;
-            const currentIndex = steps.findIndex(s => s.status === 'current');
-            const progressPercent = totalSteps === 0 ? 0 : currentIndex >= 0 && totalSteps > 1
-                ? ((completedSteps / (totalSteps - 1)) * 100) 
-                : ((completedSteps / totalSteps) * 100);
-            
-            progressLine.style.setProperty('--progress', `${progressPercent}%`);
-            
-            steps.forEach((step, index) => {
-                const isCompleted = step.status === 'completed';
-                const isCurrent = step.status === 'current';
-                const isPending = step.status === 'pending';
-                
-                const stepEl = document.createElement('div');
-                stepEl.className = `step-card relative flex gap-4 sm:gap-6 ${isPending ? 'opacity-60' : ''}`;
-                
-                // Icon container
-                let iconBg = '';
-                let iconColor = '';
-                if (isCompleted) {
-                    iconBg = 'bg-green-500 shadow-lg shadow-green-500/30';
-                    iconColor = 'text-white';
-                } else if (isCurrent) {
-                    iconBg = 'bg-neutral-800 border-2 border-green-500 animate-pulse';
-                    iconColor = 'text-green-500';
-                } else {
-                    iconBg = 'bg-neutral-800 border-2 border-neutral-700';
-                    iconColor = 'text-neutral-600';
+        function showProject(data) {
+            const steps = Array.isArray(data.steps) ? data.steps : [];
+            $('clientName').textContent = data.clientName || '';
+            const showProjectName = data.projectName && data.projectName !== data.clientName;
+            $('projectName').textContent = showProjectName ? data.projectName : '';
+            $('projectName').hidden = !showProjectName;
+            $('trackingCode').textContent = data.code;
+            $('statusText').textContent = data.currentStatus || '';
+
+            const done = steps.filter(s => s.status === 'completed').length;
+            const hasCurrent = steps.some(s => s.status === 'current');
+            const pct = steps.length ? ((done + (hasCurrent ? .5 : 0)) / steps.length) * 100 : 0;
+            $('progressFill').style.width = `${Math.min(100, pct)}%`;
+
+            const list = $('stepsContainer');
+            list.innerHTML = '';
+            steps.forEach((step, i) => {
+                const status = STATUS_TEXT[step.status] ? step.status : 'pending';
+                const li = el('li', `step ${status === 'completed' ? 'done' : status}`);
+                li.appendChild(el('div', 'num', status === 'completed' ? '✓' : String(i + 1)));
+
+                const body = el('div', 'step-body');
+                const date = status !== 'pending' ? formatDate(step.date) : '';
+                body.appendChild(el('p', 'step-meta', date ? `${STATUS_TEXT[status]} · ${date}` : STATUS_TEXT[status]));
+                body.appendChild(el('h3', '', step.title || ''));
+                if (step.description) body.appendChild(el('p', 'desc', step.description));
+                const url = safeUrl(step.url);
+                if (url) {
+                    const a = el('a', 'link', `${step.urlLabel || 'View'} ↗`);
+                    a.href = url;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    body.appendChild(a);
                 }
-                
-                // Date formatting
-                const dateStr = step.date ? formatDate(step.date) : '';
-                
-                stepEl.innerHTML = `
-                    <div class="relative z-10 flex-shrink-0">
-                        <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-full ${iconBg} flex items-center justify-center transition-all duration-500">
-                            ${isCompleted 
-                                ? `<i data-lucide="check" class="w-5 h-5 sm:w-6 sm:h-6 ${iconColor}"></i>`
-                                : `<i data-lucide="${escapeHtml(step.icon || 'circle')}" class="w-5 h-5 sm:w-6 sm:h-6 ${iconColor}"></i>`
-                            }
-                        </div>
-                    </div>
-                    
-                    <div class="flex-1 pt-1 sm:pt-2 pb-2">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 mb-2">
-                            <h5 class="font-display text-lg sm:text-xl font-semibold ${isPending ? 'text-neutral-500' : 'text-white'}">
-                                ${escapeHtml(step.title)}
-                            </h5>
-                            ${dateStr ? `<span class="text-xs sm:text-sm font-mono text-neutral-500">${dateStr}</span>` : ''}
-                        </div>
-                        
-                        <p class="text-sm sm:text-base text-neutral-400 leading-relaxed mb-3">
-                            ${escapeHtml(step.description)}
-                        </p>
-                        
-                        ${safeUrl(step.url) ? `
-                            <a href="${safeUrl(step.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-neutral-800 hover:bg-green-600 hover:text-white text-green-400 border border-neutral-700 hover:border-green-500 transition-all duration-300 px-4 py-2 rounded-lg text-sm font-medium group">
-                                <span>${escapeHtml(step.urlLabel || 'View Gallery')}</span>
-                                <i data-lucide="external-link" class="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
-                            </a>
-                        ` : ''}
-                        
-                        ${isCurrent ? `
-                            <div class="inline-flex items-center gap-2 text-xs text-green-400 font-medium mt-2">
-                                <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                                Current Step
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-                
-                container.appendChild(stepEl);
+                li.appendChild(body);
+                list.appendChild(li);
             });
+
+            $('resultsSection').hidden = false;
+            if (window.innerWidth < 640) $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        function formatDate(dateString) {
-            const date = new Date(dateString);
-            const options = { month: 'short', day: 'numeric', year: 'numeric' };
-            return date.toLocaleDateString('en-GB', options);
-        }
-
-        function resetSearch() {
-            document.getElementById('trackingInput').value = '';
-            document.getElementById('resultsSection').classList.add('hidden');
-            document.getElementById('errorState').classList.add('hidden');
-            document.getElementById('trackingInput').focus();
-        }
-
-        function fillInput(code) {
-            document.getElementById('trackingInput').value = code;
-            loadTrackingData();
-        }
-
-        // Event listeners
-        document.getElementById('trackBtn').addEventListener('click', loadTrackingData);
-        
-        document.getElementById('trackingInput').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                loadTrackingData();
-            }
+        $('lookupForm').addEventListener('submit', e => {
+            e.preventDefault();
+            lookUp($('trackingInput').value);
         });
 
-        document.getElementById('trackingInput').addEventListener('input', (e) => {
-            e.target.value = e.target.value.toUpperCase();
-        });
-
-        // Focus input on load, or look up straight away from a link like track.html?code=JANE01
-        window.addEventListener('load', () => {
-            const linkCode = new URLSearchParams(window.location.search).get('code');
-            if (linkCode) {
-                fillInput(linkCode.trim().toUpperCase());
-            } else {
-                document.getElementById('trackingInput').focus();
-            }
-        });
+        // Links like track.html?code=JANE01 open the project straight away.
+        const linkCode = new URLSearchParams(window.location.search).get('code');
+        if (linkCode) lookUp(linkCode);
+        else $('trackingInput').focus();
     </script>
 </body>
 </html>
