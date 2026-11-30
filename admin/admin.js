@@ -5,6 +5,8 @@
     const BUCKET = 'gallery';
     const MAX_IMAGE_SIDE = 2560;   // photos are shrunk to this size before upload
     const JPEG_QUALITY = 0.88;
+    const THUMB_SIDE = 1200;       // small copy used in the homepage grid and for video covers
+    const THUMB_QUALITY = 0.8;
     const ICONS = ['camera', 'image', 'eye', 'clapperboard', 'video', 'calendar', 'package', 'send', 'download', 'star', 'check', 'circle'];
     const STATUS_LABELS = { completed: 'Done', current: 'Happening now', pending: 'Not started' };
     const STANDARD_STEPS = [
@@ -64,33 +66,56 @@
     }
 
     // ---------- Photo upload ----------
-    async function prepareImage(file) {
+    async function prepareImage(file, maxSide = MAX_IMAGE_SIDE, quality = JPEG_QUALITY) {
         if (file.type === 'image/gif' || file.type === 'image/svg+xml') {
-            return { blob: file, ext: file.type === 'image/gif' ? 'gif' : 'svg', type: file.type };
+            return { blob: file, ext: file.type === 'image/gif' ? 'gif' : 'svg', type: file.type, resizable: false };
         }
         let bitmap;
         try {
             bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
         } catch (e) {
-            throw new Error(`"${file.name}" can't be opened. If it's an iPhone HEIC photo, export it as JPEG first.`);
+            throw new Error(`"${file.name || 'This photo'}" can't be opened. If it's an iPhone HEIC photo, export it as JPEG first.`);
         }
-        const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+        const longest = Math.max(bitmap.width, bitmap.height);
+        const scale = Math.min(1, maxSide / longest);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(bitmap.width * scale);
         canvas.height = Math.round(bitmap.height * scale);
         canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         bitmap.close && bitmap.close();
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
-        if (!blob) throw new Error(`"${file.name}" couldn't be converted.`);
-        return { blob, ext: 'jpg', type: 'image/jpeg' };
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (!blob) throw new Error(`"${file.name || 'This photo'}" couldn't be converted.`);
+        return { blob, ext: 'jpg', type: 'image/jpeg', resizable: true, longest };
     }
 
-    async function uploadImage(file) {
-        const { blob, ext, type } = await prepareImage(file);
-        const slug = titleFromFilename(file.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
+    function fileSlug(name) {
+        return titleFromFilename(name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
+    }
+
+    async function storeBlob({ blob, ext, type }, slug) {
         const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${slug}.${ext}`;
         check(await sb.storage.from(BUCKET).upload(path, blob, { contentType: type, cacheControl: '31536000' }));
         return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+
+    // Full-size photo (for the lightbox) plus a small copy for the homepage grid.
+    async function uploadPhoto(file) {
+        const slug = fileSlug(file.name);
+        const full = await prepareImage(file);
+        const src = await storeBlob(full, slug);
+        if (!full.resizable) return { src, thumbnail: null };
+        try {
+            const small = await prepareImage(file, THUMB_SIDE, THUMB_QUALITY);
+            return { src, thumbnail: await storeBlob(small, `${slug}-small`) };
+        } catch (err) {
+            console.warn('Could not make the small copy; the full photo will be used instead.', err);
+            return { src, thumbnail: null };
+        }
+    }
+
+    // Video covers only ever show in the grid, so they're stored small.
+    async function uploadCover(file) {
+        return storeBlob(await prepareImage(file, THUMB_SIDE, THUMB_QUALITY), `${fileSlug(file.name)}-cover`);
     }
 
     async function removeUploaded(url) {
@@ -160,13 +185,14 @@
     }
     function renderAll() {
         renderGallery();
+        renderSmallCopiesButton();
         renderProjects();
         renderClients();
     }
 
     // ================= GALLERY =================
     function itemThumb(item) {
-        return item.category === 'video' ? (item.thumbnail || '') : item.src;
+        return item.category === 'video' ? (item.thumbnail || '') : (item.thumbnail || item.src);
     }
 
     function renderGallery() {
@@ -273,19 +299,20 @@
 
             if (category === 'photo') {
                 const pasted = String(fd.get('photoUrl') || '').trim();
-                if (photoFile) row.src = await uploadImage(photoFile);
+                if (photoFile) Object.assign(row, await uploadPhoto(photoFile));
                 else if (pasted) row.src = pasted;
                 else if (!isNew && item.category === 'photo' && item.src) row.src = item.src;
                 else throw new Error('Choose a photo or paste a link to one');
                 if (row.src !== item.src) oldFiles.push(item.src);
-                if (item.thumbnail) oldFiles.push(item.thumbnail);
-                row.thumbnail = null;
+                // Keep the existing small copy while the photo itself is unchanged.
+                if (!('thumbnail' in row)) row.thumbnail = (item.category === 'photo' && row.src === item.src) ? (item.thumbnail || null) : null;
+                if (item.thumbnail && row.thumbnail !== item.thumbnail) oldFiles.push(item.thumbnail);
             } else {
                 const videoUrl = String(fd.get('videoUrl') || '').trim();
                 if (!isHttpUrl(videoUrl)) throw new Error('Paste the video link (it should start with https://)');
                 row.src = videoUrl;
                 const pastedCover = String(fd.get('coverUrl') || '').trim();
-                if (coverFile) row.thumbnail = await uploadImage(coverFile);
+                if (coverFile) row.thumbnail = await uploadCover(coverFile);
                 else if (pastedCover) row.thumbnail = pastedCover;
                 else if (!isNew && item.thumbnail) row.thumbnail = item.thumbnail;
                 else throw new Error('Add a cover image so the video has a picture in the gallery');
@@ -348,8 +375,8 @@
         for (const file of photos) {
             msg.textContent = `Uploading ${done + 1} of ${photos.length}…`;
             try {
-                const src = await uploadImage(file);
-                check(await sb.from('gallery_items').insert({ title: titleFromFilename(file.name), category: 'photo', src, priority, published: true }));
+                const { src, thumbnail } = await uploadPhoto(file);
+                check(await sb.from('gallery_items').insert({ title: titleFromFilename(file.name), category: 'photo', src, thumbnail, priority, published: true }));
                 priority += 10;
                 done++;
             } catch (err) {
@@ -362,6 +389,63 @@
             : `Added ${done} photo${done === 1 ? '' : 's'} to the top of the gallery. Click Edit on each to give it a proper title.`;
         msg.classList.toggle('error', problems.length > 0);
         $('#bulk-input').value = '';
+        await loadAll();
+    }
+
+    // Photos uploaded before small copies existed, and large video covers, can be shrunk in one go.
+    function needsSmallCopy(item) {
+        if (item.category === 'photo') return !item.thumbnail && Boolean(item.src) && item.src.startsWith(storagePrefix());
+        return Boolean(item.thumbnail) && item.thumbnail.startsWith(storagePrefix())
+            && /\.(jpe?g|png|webp)$/i.test(item.thumbnail) && !/-(small|cover)\.jpg$/.test(item.thumbnail);
+    }
+
+    function renderSmallCopiesButton() {
+        const btn = $('#small-copies-btn');
+        if (!btn || btn.disabled) return;
+        const count = state.gallery.filter(needsSmallCopy).length;
+        btn.hidden = count === 0;
+        btn.textContent = `Speed up ${count} older photo${count === 1 ? '' : 's'}`;
+    }
+
+    async function makeSmallCopies() {
+        const btn = $('#small-copies-btn');
+        const msg = $('#bulk-msg');
+        const todo = state.gallery.filter(needsSmallCopy);
+        if (!todo.length) return;
+        btn.disabled = true;
+        msg.classList.remove('error');
+        let done = 0;
+        const problems = [];
+        for (const item of todo) {
+            msg.textContent = `Making small copies: ${done + 1} of ${todo.length}…`;
+            const original = item.category === 'photo' ? item.src : item.thumbnail;
+            try {
+                const res = await fetch(original);
+                if (!res.ok) throw new Error(`download failed (${res.status})`);
+                const small = await prepareImage(await res.blob(), THUMB_SIDE, THUMB_QUALITY);
+                const slug = fileSlug(decodeURIComponent(original.split('/').pop()).replace(/^\d+-[a-z0-9]+-/, ''));
+                if (!small.resizable) {
+                    // GIF/SVG: nothing to shrink, but mark photos as handled so they aren't offered again.
+                    if (item.category === 'photo') check(await sb.from('gallery_items').update({ thumbnail: item.src }).eq('id', item.id));
+                } else if (item.category === 'photo') {
+                    const thumbnail = await storeBlob(small, `${slug}-small`);
+                    check(await sb.from('gallery_items').update({ thumbnail }).eq('id', item.id));
+                } else {
+                    const thumbnail = await storeBlob(small, `${slug}-cover`);
+                    check(await sb.from('gallery_items').update({ thumbnail }).eq('id', item.id));
+                    await removeUploaded(item.thumbnail);
+                }
+                done++;
+            } catch (err) {
+                console.error(err);
+                problems.push(`"${item.title}": ${err.message || 'failed'}.`);
+            }
+        }
+        msg.textContent = problems.length
+            ? `Sped up ${done} of ${todo.length}. Problems: ${problems.join(' ')}`
+            : `Done. ${done} photo${done === 1 ? '' : 's'} will now load faster on your homepage.`;
+        msg.classList.toggle('error', problems.length > 0);
+        btn.disabled = false;
         await loadAll();
     }
 
@@ -726,6 +810,7 @@
 
         // Gallery
         $('#add-item-btn').addEventListener('click', () => openItemEditor(null));
+        $('#small-copies-btn').addEventListener('click', makeSmallCopies);
         $('#bulk-input').addEventListener('change', e => bulkUpload(e.target.files));
         const dz = $('#dropzone');
         ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
