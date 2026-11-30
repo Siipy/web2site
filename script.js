@@ -358,7 +358,7 @@ function initGallery() {
                 });
                 
             } else {
-                galleryItem.innerHTML = `<img src="${escapeHtml(sizedImage(item.src, 900))}" alt="" loading="lazy" decoding="async"><span class="gallery-caption">${caption}<span aria-hidden="true">↗</span></span>`;
+                galleryItem.innerHTML = `<img src="${escapeHtml(item.thumbnail || sizedImage(item.src, 900))}" alt="" loading="lazy" decoding="async"><span class="gallery-caption">${caption}<span aria-hidden="true">↗</span></span>`;
                 galleryItem.addEventListener('click', () => openLightbox(sizedImage(item.src, 2400), item.caption, item.description));
             }
             
