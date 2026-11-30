@@ -4,8 +4,8 @@
 // decide what visitors can see, so it is safe to have in this file.
 // While these are empty, the site keeps using the built-in gallery list and tracking.json.
 window.SITE_CONFIG = {
-    supabaseUrl: '',      // e.g. 'https://abcdefghijklm.supabase.co'
-    supabaseAnonKey: ''   // the publishable key (starts sb_publishable_) or the legacy "anon public" key
+    supabaseUrl: 'https://heeucijwwrmswehrhhyi.supabase.co',
+    supabaseAnonKey: 'sb_publishable_gZzhCQRqSJFPXVeTNf9WBA_c4Sjsh9Q'
 };
 
 window.siteDb = {
