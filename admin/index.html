@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Dashboard - Dylan Alcoy</title>
+    <link rel="icon" type="image/x-icon" href="../da.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <!-- Not set up yet -->
+    <section id="setup-view" class="center-card" hidden>
+        <h1>Almost there</h1>
+        <p>The dashboard isn't connected to its database yet. Follow the steps in <strong>ADMIN-SETUP.md</strong> in the website's GitHub repo, then paste your two Supabase details into <code>site-config.js</code>.</p>
+    </section>
+
+    <!-- Log in -->
+    <section id="login-view" class="center-card" hidden>
+        <p class="brand">DYLAN<span> ALCOY</span><span class="dot">.</span></p>
+        <h1>Dashboard</h1>
+        <form id="login-form" class="stack">
+            <label>Email<input type="email" id="login-email" autocomplete="username" required></label>
+            <label>Password<input type="password" id="login-password" autocomplete="current-password" required></label>
+            <button class="btn btn-primary" type="submit">Log in</button>
+            <button class="link-btn" type="button" id="forgot-btn">Forgot password?</button>
+            <p class="form-msg" id="login-msg" role="status"></p>
+        </form>
+    </section>
+
+    <!-- Set a new password (after a reset email) -->
+    <section id="reset-view" class="center-card" hidden>
+        <h1>Choose a new password</h1>
+        <form id="reset-form" class="stack">
+            <label>New password<input type="password" id="reset-password" minlength="8" autocomplete="new-password" required></label>
+            <button class="btn btn-primary" type="submit">Save password</button>
+            <p class="form-msg" id="reset-msg" role="status"></p>
+        </form>
+    </section>
+
+    <!-- Logged in, but not on the admin list -->
+    <section id="denied-view" class="center-card" hidden>
+        <h1>No access</h1>
+        <p>You're logged in as <strong id="denied-email"></strong>, but that email isn't on the dashboard's admin list. Check the email in step 3 of ADMIN-SETUP.md.</p>
+        <button class="btn" type="button" data-action="logout">Log out</button>
+    </section>
+
+    <!-- The dashboard -->
+    <div id="app-view" hidden>
+        <header class="topbar">
+            <a class="brand" href="../" target="_blank" rel="noopener" title="Open the website">DYLAN<span> ALCOY</span><span class="dot">.</span></a>
+            <nav class="tabs" role="tablist">
+                <button class="tab active" role="tab" data-tab="gallery">Gallery</button>
+                <button class="tab" role="tab" data-tab="projects">Projects</button>
+                <button class="tab" role="tab" data-tab="clients">Clients</button>
+            </nav>
+            <button class="btn btn-small" type="button" data-action="logout">Log out</button>
+        </header>
+
+        <main class="content">
+            <!-- GALLERY -->
+            <section id="tab-gallery" class="tab-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Gallery</h2>
+                        <p class="muted">What shows in "Featured Work" on your homepage. The first 6 show before "View More".</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" id="add-item-btn">+ Add photo or video</button>
+                </div>
+
+                <label class="dropzone" id="dropzone">
+                    <input type="file" id="bulk-input" accept="image/*" multiple hidden>
+                    <strong>Drop photos here</strong> or click to pick several at once.
+                    <span class="muted">Each one is added straight to the gallery. You can edit titles afterwards.</span>
+                </label>
+                <p class="form-msg" id="bulk-msg" role="status"></p>
+
+                <div id="gallery-list" class="card-grid"></div>
+            </section>
+
+            <!-- PROJECTS -->
+            <section id="tab-projects" class="tab-panel" hidden>
+                <div class="panel-head">
+                    <div>
+                        <h2>Projects</h2>
+                        <p class="muted">Each project has a code. Clients type it into the Client Portal to see their progress.</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" id="add-project-btn">+ New project</button>
+                </div>
+                <div id="project-list" class="list"></div>
+            </section>
+
+            <!-- CLIENTS -->
+            <section id="tab-clients" class="tab-panel" hidden>
+                <div class="panel-head">
+                    <div>
+                        <h2>Clients</h2>
+                        <p class="muted">Private to you. Clients never see this list.</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" id="add-client-btn">+ New client</button>
+                </div>
+                <div id="client-list" class="list"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Edit drawer (used for gallery items, clients and projects) -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="drawer" id="drawer" aria-hidden="true">
+        <div class="drawer-head">
+            <h2 id="drawer-title">Edit</h2>
+            <button class="icon-btn" type="button" id="drawer-close" aria-label="Close">&times;</button>
+        </div>
+        <form id="drawer-form" class="stack"></form>
+    </aside>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+    <script src="../site-config.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
