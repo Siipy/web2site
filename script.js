@@ -149,6 +149,10 @@ document.addEventListener('DOMContentLoaded', function() {
     initLanguageToggle();
 });
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
 // Navigation
 function initNav() {
     const navLinks = document.querySelectorAll('.nav-link');
@@ -205,8 +209,8 @@ function initGallery() {
     let showingAll = false;
     let currentFilteredItems = [];
     
-    // Sample gallery items (replace with your actual data)
-    const galleryItems = [
+    // Built-in list, used until the admin dashboard's database is connected (see site-config.js).
+    let galleryItems = [
         {
             src: 'https://lh3.googleusercontent.com/d/132NFYG6BvFY8foy_OofHj0cnwyo3hpbt',
             category: 'photo',
@@ -301,11 +305,12 @@ function initGallery() {
             galleryItem.setAttribute('aria-label', `${item.caption} (${item.type === 'video' ? 'video' : 'photo'})`);
             galleryItem.dataset.category = item.category;
             galleryItem.dataset.caption = item.caption;
+            const caption = escapeHtml(item.caption);
             
             if (item.type === 'video') {
                 galleryItem.innerHTML = `
                     <div class="video-thumbnail">
-                        <img src="${item.thumbnail}" alt="" loading="lazy">
+                        <img src="${escapeHtml(item.thumbnail || '')}" alt="" loading="lazy">
                         <div class="video-hover-player">
                             <video muted loop class="hover-video"></video>
                         </div>
@@ -346,8 +351,8 @@ function initGallery() {
                 });
                 
             } else {
-                galleryItem.innerHTML = `<img src="${item.src}" alt="" loading="lazy"><span class="gallery-caption">${item.caption}<span aria-hidden="true">↗</span></span>`;
-                galleryItem.addEventListener('click', () => openLightbox(item.src, item.caption));
+                galleryItem.innerHTML = `<img src="${escapeHtml(item.src)}" alt="" loading="lazy"><span class="gallery-caption">${caption}<span aria-hidden="true">↗</span></span>`;
+                galleryItem.addEventListener('click', () => openLightbox(item.src, item.caption, item.description));
             }
             
             galleryGrid.appendChild(galleryItem);
@@ -384,6 +389,28 @@ function initGallery() {
     currentFilteredItems = galleryItems;
     renderGallery(currentFilteredItems, true);
 
+    // Load the gallery from the admin dashboard's database when it is connected.
+    if (window.siteDb && window.siteDb.enabled()) {
+        window.siteDb.request('gallery_items?select=title,description,category,src,thumbnail,priority&published=eq.true&order=priority.asc,created_at.desc')
+            .then(rows => {
+                if (!Array.isArray(rows) || rows.length === 0) return;
+                galleryItems = rows.map(row => ({
+                    src: row.src,
+                    category: row.category,
+                    caption: row.title,
+                    description: row.description || '',
+                    type: row.category === 'video' ? 'video' : 'image',
+                    thumbnail: row.thumbnail || '',
+                    priority: row.priority
+                }));
+                const active = document.querySelector('.filter-btn.active');
+                const filter = active ? active.dataset.filter : 'all';
+                currentFilteredItems = filter === 'all' ? galleryItems : galleryItems.filter(item => item.category === filter);
+                renderGallery(currentFilteredItems, !showingAll);
+            })
+            .catch(err => console.warn('Could not load gallery from the database, using the built-in list.', err));
+    }
+
     // View more/less toggle
     if (viewMoreBtn) {
         viewMoreBtn.addEventListener('click', function() {
@@ -402,10 +429,16 @@ function initLightbox() {
     const closeBtn = document.querySelector('.close-btn');
     let previousFocus;
     
-    function openLightbox(src, caption) {
+    function openLightbox(src, caption, description) {
         lightboxImg.src = src;
         lightboxImg.alt = caption;
         lightboxCaption.textContent = caption;
+        if (description) {
+            const desc = document.createElement('span');
+            desc.className = 'lightbox-description';
+            desc.textContent = description;
+            lightboxCaption.appendChild(desc);
+        }
         previousFocus = document.activeElement;
         lightbox.classList.add('active');
         lightbox.setAttribute('aria-hidden', 'false');
