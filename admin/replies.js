@@ -228,7 +228,8 @@
 
             <p class="section-label">When an enquiry arrives</p>
             <label class="check"><input type="checkbox" name="auto_draft"${s.auto_draft ? ' checked' : ''}> Write an AI draft reply straight away</label>
-            <label class="check"><input type="checkbox" name="holding_ack"${s.holding_ack ? ' checked' : ''}> Email the client a short "thanks, I'll be in touch" note</label>
+            <label class="check"><input type="checkbox" name="holding_ack"${s.holding_ack ? ' checked' : ''}> Email the client a short "thanks, I'll be in touch" note (ascotvisuals ones are branded and include what they sent)</label>
+            <label class="check"><input type="checkbox" name="email_auto_reply"${s.email_auto_reply !== false ? ' checked' : ''}> When someone emails hello@ascotphotography.uk, the AI sends them a first reply (no prices or dates)</label>
             <details>
                 <summary>Edit the holding email</summary>
                 <div class="stack nested">
@@ -261,6 +262,7 @@
             const settingsUpdate = {
                 auto_draft: form.querySelector('[name=auto_draft]').checked,
                 holding_ack: form.querySelector('[name=holding_ack]').checked,
+                ...('email_auto_reply' in s ? { email_auto_reply: form.querySelector('[name=email_auto_reply]').checked } : {}),
                 holding_subject: String(fd.get('holding_subject') || '').trim() || 'Thanks for your enquiry',
                 holding_text: String(fd.get('holding_text') || '').trim(),
                 extra_info: String(fd.get('extra_info') || '').trim(),
