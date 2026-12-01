@@ -374,7 +374,7 @@
                 shopState = prints.length ? 'ready' : 'empty';
             } catch (err) {
                 console.warn('Prints could not load', err);
-                // Before update 6 is run the function doesn't exist yet: show the friendly empty message.
+                // Before update 8 is run the function doesn't exist yet: show the friendly empty message.
                 shopState = /\(404\)/.test(String(err && err.message)) ? 'empty' : 'error';
             }
             renderState();
