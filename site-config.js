@@ -24,6 +24,7 @@ window.siteDb = {
             }
         });
         if (!res.ok) throw new Error(`Database request failed (${res.status})`);
-        return res.json();
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
     }
 };

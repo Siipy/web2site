@@ -131,6 +131,33 @@
         }
         .step a.link:hover { background: #e9e5da; border-color: #e9e5da; color: #151712; }
 
+        /* Payment */
+        .pay { display: flex; justify-content: space-between; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; margin: -1.5rem 0 3rem; padding: 1.4rem 1.6rem; border: 1px solid var(--line); background: var(--panel); }
+        .pay p { margin: 0; color: var(--muted); font-size: .9rem; }
+        .pay strong { display: block; color: var(--light); font-family: Georgia, 'Times New Roman', serif; font-size: 1.5rem; font-weight: 400; margin-top: .2rem; }
+        .pay a { display: inline-flex; gap: .8rem; padding: .85rem 1.3rem; background: var(--gold); color: #171814; text-decoration: none; font-size: .8rem; font-weight: 700; }
+        .pay a:hover { background: #e4b989; }
+        .pay.paid { border-color: #6b5a44; }
+        .pay.paid p { color: var(--gold); }
+
+        /* Delivery gallery */
+        .delivery { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--line); }
+        .delivery-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+        .delivery h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin: .8rem 0 0; }
+        .delivery-head a { display: inline-flex; gap: .8rem; padding: .75rem 1.1rem; border: 1px solid #55574e; color: var(--light); text-decoration: none; font-size: .75rem; font-weight: 700; }
+        .delivery-head a:hover { background: #e9e5da; border-color: #e9e5da; color: #151712; }
+        .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .6rem; }
+        .photos button { padding: 0; border: 0; background: var(--panel); aspect-ratio: 4 / 3; cursor: zoom-in; overflow: hidden; }
+        .photos img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+        .photos button:hover img { transform: scale(1.03); }
+        .viewer { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: rgba(10, 11, 9, .97); }
+        .viewer-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 4%; color: var(--muted); font-size: .8rem; }
+        .viewer-bar .actions { display: flex; gap: .6rem; }
+        .viewer-bar a, .viewer-bar button { padding: .55rem .9rem; border: 1px solid #55574e; background: none; color: var(--light); text-decoration: none; font-size: .75rem; font-weight: 700; cursor: pointer; }
+        .viewer-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 0 2% 2rem; }
+        .viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; min-width: 0; }
+        .viewer-stage .nav { flex: none; width: 3rem; height: 3rem; border: 1px solid #55574e; border-radius: 50%; background: none; color: var(--light); font-size: 1.1rem; cursor: pointer; }
+
         .loading { margin-top: 2.5rem; color: var(--muted); font-size: .85rem; letter-spacing: .04em; }
 
         [hidden] { display: none !important; }
@@ -143,6 +170,11 @@
             .result { margin-top: 3.5rem; }
             .now { text-align: left; }
             .step { grid-template-columns: 2.6rem 1fr; gap: 0 1rem; }
+            .photos { grid-template-columns: repeat(2, 1fr); }
+            .viewer-stage .nav { position: absolute; bottom: 1.2rem; }
+            .viewer-stage .nav.prev { left: 30%; }
+            .viewer-stage .nav.next { right: 30%; }
+            .viewer-stage { padding-bottom: 5rem; }
             .num { width: 2.6rem; height: 2.6rem; font-size: 1rem; }
             .step::before { left: calc(1.3rem - .5px); top: 2.6rem; }
             .now { width: 100%; }
@@ -188,8 +220,35 @@
                 </div>
             </div>
             <div class="bar" aria-hidden="true"><i id="progressFill"></i></div>
+            <div class="pay" id="payBox" hidden></div>
             <ol class="steps" id="stepsContainer"></ol>
+
+            <section class="delivery" id="deliverySection" hidden>
+                <div class="delivery-head">
+                    <div>
+                        <p class="eyebrow">Your gallery</p>
+                        <h2 id="deliveryTitle">Your photos</h2>
+                    </div>
+                    <a id="downloadAll" href="#" target="_blank" rel="noopener" hidden>Download all <span aria-hidden="true">↓</span></a>
+                </div>
+                <div class="photos" id="photoGrid"></div>
+            </section>
         </section>
+
+        <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+            <div class="viewer-bar">
+                <span id="viewerCount"></span>
+                <div class="actions">
+                    <a id="viewerDownload" href="#" target="_blank" rel="noopener">Download</a>
+                    <button type="button" id="viewerClose">Close</button>
+                </div>
+            </div>
+            <div class="viewer-stage">
+                <button type="button" class="nav prev" id="viewerPrev" aria-label="Previous photo">←</button>
+                <img id="viewerImg" alt="">
+                <button type="button" class="nav next" id="viewerNext" aria-label="Next photo">→</button>
+            </div>
+        </div>
     </main>
 
     <footer class="foot">
@@ -303,9 +362,97 @@
                 list.appendChild(li);
             });
 
+            showPayment(data.payment);
+            showDelivery(Array.isArray(data.delivery) ? data.delivery : [], safeUrl(data.downloadUrl));
+
             $('resultsSection').hidden = false;
             if (window.innerWidth < 640) $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+
+        function showPayment(payment) {
+            const box = $('payBox');
+            box.innerHTML = '';
+            const url = payment && safeUrl(payment.url);
+            box.hidden = !url;
+            if (!url) return;
+            box.classList.toggle('paid', Boolean(payment.paid));
+            const text = el('p', '', payment.paid ? 'Paid, thank you' : 'Payment due');
+            if (payment.amount) text.appendChild(el('strong', '', payment.amount));
+            box.appendChild(text);
+            if (!payment.paid) {
+                const a = el('a', '', `${payment.label || 'Pay now'} ↗`);
+                a.href = url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                box.appendChild(a);
+            }
+        }
+
+        // ---------- Delivery gallery ----------
+        let photos = [];
+        let photoIndex = 0;
+        // Files in Supabase storage download (rather than open) with ?download.
+        function downloadUrl(src) {
+            return /\/storage\/v1\/object\/public\//.test(src) ? `${src}${src.includes('?') ? '&' : '?'}download=` : src;
+        }
+        function showDelivery(items, allUrl) {
+            photos = items.filter(p => safeUrl(p && p.src));
+            const grid = $('photoGrid');
+            grid.innerHTML = '';
+            $('deliverySection').hidden = !photos.length && !allUrl;
+            $('deliveryTitle').textContent = photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'Your files';
+            $('downloadAll').hidden = !allUrl;
+            if (allUrl) $('downloadAll').href = allUrl;
+            photos.forEach((p, i) => {
+                const b = el('button');
+                b.type = 'button';
+                b.setAttribute('aria-label', `Open photo ${i + 1}`);
+                const img = el('img');
+                img.src = safeUrl(p.thumb) || p.src;
+                img.alt = p.title || '';
+                img.loading = 'lazy';
+                b.appendChild(img);
+                b.addEventListener('click', () => openViewer(i));
+                grid.appendChild(b);
+            });
+        }
+        function openViewer(i) {
+            photoIndex = (i + photos.length) % photos.length;
+            const p = photos[photoIndex];
+            $('viewerImg').src = p.src;
+            $('viewerImg').alt = p.title || '';
+            $('viewerDownload').href = downloadUrl(p.src);
+            $('viewerCount').textContent = `${photoIndex + 1} / ${photos.length}`;
+            const many = photos.length > 1;
+            $('viewerPrev').hidden = $('viewerNext').hidden = !many;
+            if ($('viewer').hidden) {
+                $('viewer').hidden = false;
+                document.body.style.overflow = 'hidden';
+                $('viewerClose').focus();
+            }
+        }
+        function closeViewer() {
+            $('viewer').hidden = true;
+            document.body.style.overflow = '';
+        }
+        $('viewerClose').addEventListener('click', closeViewer);
+        $('viewerPrev').addEventListener('click', () => openViewer(photoIndex - 1));
+        $('viewerNext').addEventListener('click', () => openViewer(photoIndex + 1));
+        $('viewer').addEventListener('click', e => { if (e.target.classList.contains('viewer-stage')) closeViewer(); });
+        document.addEventListener('keydown', e => {
+            if ($('viewer').hidden) return;
+            if (e.key === 'Escape') closeViewer();
+            if (e.key === 'ArrowLeft') openViewer(photoIndex - 1);
+            if (e.key === 'ArrowRight') openViewer(photoIndex + 1);
+        });
+        let touchX = null;
+        $('viewer').addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+        $('viewer').addEventListener('touchend', e => {
+            if (touchX === null) return;
+            const dx = e.changedTouches[0].screenX - touchX;
+            touchX = null;
+            if (Math.abs(dx) > 50) openViewer(photoIndex + (dx < 0 ? 1 : -1));
+        });
 
         $('lookupForm').addEventListener('submit', e => {
             e.preventDefault();

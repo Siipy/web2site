@@ -33,6 +33,7 @@ const translations = {
         'drone.subtitle': 'Elevating visual storytelling through drone cinematography',
         'drone.eyebrow': 'A new perspective',
         'drone.cta': 'Start a project',
+        'drone.studio': "Property, construction or survey work? That's",
         'contact.eyebrow': 'Have something in mind?',
         'contact.heading': "Let's make something memorable.",
         'contact.intro': "Tell me a little about your idea, and let's bring it to life.",
@@ -42,6 +43,7 @@ const translations = {
         'contact.submit': 'Send Message',
         'footer.note': 'Made to be remembered.',
         'footer.top': 'Back to top ↑',
+        'footer.studio': 'Drone studio:',
         'gallery.more': 'View More',
         'gallery.less': 'View Less',
         'gallery.play': 'Play video ↗'
@@ -70,6 +72,7 @@ const translations = {
         'drone.subtitle': 'Élevez la narration visuelle grâce à la cinématographie par drone',
         'drone.eyebrow': 'Une nouvelle perspective',
         'drone.cta': 'Démarrer un projet',
+        'drone.studio': 'Immobilier, chantier ou relevé ? Rendez-vous sur',
         'contact.eyebrow': 'Une idée en tête ?',
         'contact.heading': 'Créons quelque chose de mémorable.',
         'contact.intro': 'Parlez-moi de votre idée et donnons-lui vie ensemble.',
@@ -79,6 +82,7 @@ const translations = {
         'contact.submit': 'Envoyer le Message',
         'footer.note': 'Créé pour marquer les esprits.',
         'footer.top': 'Retour en haut ↑',
+        'footer.studio': 'Studio drone :',
         'gallery.more': 'Voir plus',
         'gallery.less': 'Voir moins',
         'gallery.play': 'Voir la vidéo ↗'
@@ -524,6 +528,20 @@ function initParallax() {
 
 // Contact Form
 function initContactForm() {
+    async function saveEnquiry(name, email, message) {
+        if (!window.siteDb || !window.siteDb.enabled()) return false;
+        try {
+            await window.siteDb.request('rpc/submit_enquiry', {
+                method: 'POST',
+                body: JSON.stringify({ p_site: 'dylanalcoy', p_name: name, p_email: email, p_message: message })
+            });
+            return true;
+        } catch (err) {
+            console.warn('Could not save the enquiry to the dashboard.', err);
+            return false;
+        }
+    }
+
     const contactForm = document.querySelector('#contactForm');
 
     if (contactForm) {
@@ -541,9 +559,14 @@ function initContactForm() {
             submitBtn.disabled = true;
 
             const formData = new FormData(contactForm);
-            formData.set('_subject', `New enquiry from ${name}`);
+            formData.set('_subject', `[dylanalcoy.com] New enquiry from ${name}`);
+            formData.set('site', 'dylanalcoy.com');
+            formData.set('language', currentLanguage);
 
-            // Only report success when Formspree confirms delivery.
+            // Also save it to the dashboard's Enquiries tab (tagged as dylanalcoy.com).
+            const saved = formData.get('_gotcha') ? Promise.resolve(false) : saveEnquiry(name, email, message);
+
+            // Report success when Formspree confirms delivery, or the dashboard saved it.
             let sent = false;
             try {
                 const res = await fetch(FORMSPREE_ENDPOINT, {
@@ -561,6 +584,8 @@ function initContactForm() {
             } catch (err) {
                 console.warn('Contact form request failed.', err);
             }
+
+            if (!sent) sent = await saved;
 
             if (sent) {
                 document.querySelector('#contact-status').textContent = currentLanguage === 'fr' ? 'Message envoyé !' : 'Message sent!';
