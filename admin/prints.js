@@ -37,7 +37,7 @@
     }
     function check({ data, error }) {
         if (error && /print_listings|get_prints|schema cache|does not exist/i.test(error.message || '')) {
-            throw new Error('The print shop table is missing. Run supabase/update-6-print-shop.sql (see PRINT-SHOP-SETUP.md), then refresh');
+            throw new Error('The print shop table is missing. Run supabase/update-8-print-shop.sql (see PRINT-SHOP-SETUP.md), then refresh');
         }
         if (error) throw error;
         return data;

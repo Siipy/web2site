@@ -12,7 +12,7 @@ Everything below can be done from your phone.
 
 1. Open **supabase.com** and log in, then open your `dylanalcoy-site` project.
 2. Left menu (tap ☰ on a phone): **SQL Editor**, then **New query**.
-3. Open [`supabase/update-6-print-shop.sql`](supabase/update-6-print-shop.sql) on GitHub, tap **Raw**, select all, copy, and paste it into the query box.
+3. Open [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) on GitHub, tap **Raw**, select all, copy, and paste it into the query box.
 4. Tap **Run**. You should see "Success. No rows returned".
 
 Until you do this, the Prints page shows a polite "first prints are on their way" message, so nothing looks broken.
@@ -133,7 +133,7 @@ You'll get an email from Stripe: **"Payment of £… from …"**.
 
 ## 7. Before you go live
 
-- [ ] Ran update 6 in Supabase
+- [ ] Ran update 8 in Supabase
 - [ ] Ordered and checked a sample print
 - [ ] Filled in the price worksheet
 - [ ] Made a payment link for each size, with shipping address collection on

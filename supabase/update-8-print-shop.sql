@@ -1,5 +1,5 @@
 -- ============================================================
---  Update 6: the print shop (dylanalcoy.com/prints).
+--  Update 8: the print shop (dylanalcoy.com/prints).
 --  Paste this whole file into Supabase > SQL Editor > New query and press Run.
 --  It is safe to run more than once. It doesn't change your gallery.
 -- ============================================================
