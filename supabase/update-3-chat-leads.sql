@@ -33,6 +33,8 @@ alter table public.chat_usage enable row level security;
 
 -- Only you can see and manage enquiries. The chat itself saves them with the server key.
 grant select, update, delete on public.chat_leads to authenticated;
+-- The chat function saves enquiries with the server key (newer projects don't grant this by default).
+grant insert, select on public.chat_leads to service_role;
 grant select on public.chat_usage to authenticated;
 
 drop policy if exists "admin manages chat leads" on public.chat_leads;
@@ -65,3 +67,6 @@ $$;
 
 revoke all on function public.chat_take_slot(text, integer) from public, anon, authenticated;
 grant execute on function public.chat_take_slot(text, integer) to service_role;
+
+-- Make the new tables and function visible to the website straight away.
+notify pgrst, 'reload schema';

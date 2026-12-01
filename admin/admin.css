@@ -201,3 +201,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .chat-line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-line span { display: block; font-size: .75rem; color: var(--muted); }
 .chat-line.them span { color: var(--accent); }
+.sub-head { margin-top: 2.5rem; }
+.convo-opener { font-weight: 500; overflow-wrap: anywhere; }
+.chat-transcript.tall { max-height: none; }
