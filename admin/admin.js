@@ -22,9 +22,10 @@
     const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null, convos: null };
     const LEAD_STATUS = { new: 'New', replied: 'Replied', closed: 'Closed' };
     const SITE_NAMES = { dylanalcoy: 'dylanalcoy.com', ascotvisuals: 'ascotvisuals' };
+    const CHANNEL_NAMES = { chat: 'chat', form: 'contact form', email: 'email' };
     let leadFilter = 'all';
     function leadSource(l) {
-        return `${SITE_NAMES[l.site] || l.site || 'ascotvisuals'} · ${l.channel === 'form' ? 'contact form' : 'chat'}`;
+        return `${SITE_NAMES[l.site] || l.site || 'ascotvisuals'} · ${CHANNEL_NAMES[l.channel] || 'chat'}`;
     }
     let sb = null;
     let loadedFor = null;
@@ -922,7 +923,7 @@
                     <h3>${esc(l.name)} <span class="status-pill status-${esc(l.status)}">${esc(LEAD_STATUS[l.status] || l.status)}</span> <span class="site-pill site-${esc(l.site || 'ascotvisuals')}">${esc(leadSource(l))}</span></h3>
                     <p><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? ` · <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ''} · ${esc(prettyDate(l.created_at))}</p>
                     ${what ? `<p>${what}</p>` : ''}
-                    ${l.channel === 'form' && l.details ? `<p class="convo-opener">${esc(l.details.length > 120 ? l.details.slice(0, 120) + '…' : l.details)}</p>` : ''}
+                    ${(l.channel === 'form' || l.channel === 'email') && l.details ? `<p class="convo-opener">${esc(l.details.length > 120 ? l.details.slice(0, 120) + '…' : l.details)}</p>` : ''}
                 </div>
                 <div class="list-actions">
                     ${l.status === 'new' ? `<button class="btn btn-small" type="button" data-lead-replied="${esc(l.id)}">✓ Replied</button>` : ''}
@@ -933,9 +934,9 @@
         document.dispatchEvent(new CustomEvent('admin:leads-rendered'));
     }
 
-    function transcriptHtml(messages, visitorName) {
+    function transcriptHtml(messages, visitorName, botName = 'Chat') {
         return (Array.isArray(messages) ? messages : []).map(m =>
-            `<div class="chat-line ${m.role === 'user' ? 'them' : ''}"><span>${m.role === 'user' ? esc(visitorName || 'Visitor') : 'Chat'}</span>${esc(m.content)}</div>`
+            `<div class="chat-line ${m.role === 'user' ? 'them' : ''}"><span>${m.role === 'user' ? esc(visitorName || 'Visitor') : esc(botName)}</span>${esc(m.content)}</div>`
         ).join('');
     }
 
@@ -998,7 +999,8 @@
     }
 
     function openLeadViewer(lead) {
-        const transcript = transcriptHtml(lead.transcript, lead.name);
+        const byEmail = lead.channel === 'email';
+        const transcript = transcriptHtml(lead.transcript, lead.name, byEmail ? 'Automatic reply' : 'Chat');
         const already = state.clients.some(c => c.email && c.email.toLowerCase() === lead.email.toLowerCase());
         openDrawer('Enquiry', `
             <div class="lead-facts">
@@ -1017,7 +1019,7 @@
             </label>
             ${already ? '<p class="muted">Already in your clients.</p>' : '<button type="button" class="btn" data-lead-to-client>+ Add to clients</button>'}
             <div class="reply-slot" data-reply-slot></div>
-            ${transcript ? `<p class="section-label">The chat</p><div class="chat-transcript">${transcript}</div>` : ''}
+            ${transcript ? `<p class="section-label">${byEmail ? 'The emails' : 'The chat'}</p><div class="chat-transcript">${transcript}</div>` : ''}
             ${drawerFoot('Save', true)}
         `, async form => {
             check(await sb.from('chat_leads').update({ status: new FormData(form).get('status') }).eq('id', lead.id));
