@@ -19,7 +19,7 @@
 
     const $ = sel => document.querySelector(sel);
     const views = ['setup', 'login', 'reset', 'denied', 'app'];
-    const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null };
+    const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null, convos: null };
     const LEAD_STATUS = { new: 'New', replied: 'Replied', closed: 'Closed' };
     let sb = null;
     let loadedFor = null;
@@ -191,14 +191,17 @@
         renderProjects();
         renderClients();
         renderLeads();
+        renderConvos();
     }
 
     // Kept apart from loadAll so the rest of the dashboard works before update-3-chat-leads.sql is run.
     async function loadLeads() {
-        const [leads, usage] = await Promise.all([
+        const [leads, usage, convos] = await Promise.all([
             sb.from('chat_leads').select('*').order('created_at', { ascending: false }).limit(200),
-            sb.from('chat_usage').select('count').eq('bucket', 'site').eq('day', new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' })).maybeSingle()
+            sb.from('chat_usage').select('count').eq('bucket', 'site').eq('day', new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' })).maybeSingle(),
+            sb.from('chat_conversations').select('*').order('updated_at', { ascending: false }).limit(100)
         ]);
+        state.convos = convos.error ? null : convos.data;
         state.leads = leads.error ? null : leads.data;
         state.usageToday = usage.error ? null : (usage.data ? usage.data.count : 0);
     }
@@ -790,6 +793,61 @@
         }).join('');
     }
 
+    function transcriptHtml(messages, visitorName) {
+        return (Array.isArray(messages) ? messages : []).map(m =>
+            `<div class="chat-line ${m.role === 'user' ? 'them' : ''}"><span>${m.role === 'user' ? esc(visitorName || 'Visitor') : 'Chat'}</span>${esc(m.content)}</div>`
+        ).join('');
+    }
+
+    function renderConvos() {
+        const list = $('#convo-list');
+        if (state.convos === null) {
+            list.innerHTML = '<div class="empty">Not set up yet. Run <strong>supabase/update-4-chat-conversations.sql</strong> in the Supabase SQL Editor.</div>';
+            return;
+        }
+        if (!state.convos.length) {
+            list.innerHTML = '<div class="empty">No chats yet.</div>';
+            return;
+        }
+        list.innerHTML = state.convos.map(c => {
+            const first = (c.transcript || []).find(m => m.role === 'user');
+            const opener = first ? first.content : '';
+            const when = new Date(c.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            return `<div class="list-row">
+                <div class="list-main">
+                    <h3 class="convo-opener">${esc(opener.length > 90 ? opener.slice(0, 90) + '…' : opener)}</h3>
+                    <p>${esc(when)} · ${c.message_count} message${c.message_count === 1 ? '' : 's'}${c.has_lead ? ' · <span class="status-pill status-new">Enquiry</span>' : ''}</p>
+                </div>
+                <div class="list-actions">
+                    <button class="btn btn-small" type="button" data-view-convo="${esc(c.id)}">View</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function openConvoViewer(convo) {
+        openDrawer('Chat', `
+            <p class="muted">${esc(new Date(convo.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}${convo.has_lead ? ' · became an enquiry' : ''}</p>
+            <div class="chat-transcript tall">${transcriptHtml(convo.transcript)}</div>
+            <div class="drawer-foot">
+                <button type="button" class="btn btn-danger" data-drawer-delete>Delete</button>
+                <span class="spacer"></span>
+                <button type="button" class="btn" data-drawer-cancel>Close</button>
+            </div>
+        `, async () => {});
+        $('#drawer-form [data-drawer-delete]').addEventListener('click', async () => {
+            if (!confirm('Delete this chat?')) return;
+            try {
+                check(await sb.from('chat_conversations').delete().eq('id', convo.id));
+                closeDrawer();
+                toast('Deleted');
+                await loadAll();
+            } catch (err) {
+                fail(err, 'Could not delete');
+            }
+        });
+    }
+
     async function setLeadStatus(id, status) {
         try {
             check(await sb.from('chat_leads').update({ status }).eq('id', id));
@@ -800,9 +858,7 @@
     }
 
     function openLeadViewer(lead) {
-        const transcript = (Array.isArray(lead.transcript) ? lead.transcript : []).map(m =>
-            `<div class="chat-line ${m.role === 'user' ? 'them' : ''}"><span>${m.role === 'user' ? esc(lead.name) : 'Chat'}</span>${esc(m.content)}</div>`
-        ).join('');
+        const transcript = transcriptHtml(lead.transcript, lead.name);
         const already = state.clients.some(c => c.email && c.email.toLowerCase() === lead.email.toLowerCase());
         openDrawer('Enquiry', `
             <div class="lead-facts">
@@ -967,6 +1023,11 @@
             if (view) return openLeadViewer(state.leads.find(l => l.id === view.dataset.viewLead));
             const done = e.target.closest('[data-lead-replied]');
             if (done) setLeadStatus(done.dataset.leadReplied, 'replied');
+        });
+
+        $('#convo-list').addEventListener('click', e => {
+            const view = e.target.closest('[data-view-convo]');
+            if (view) openConvoViewer(state.convos.find(c => c.id === view.dataset.viewConvo));
         });
 
         // Drawer
