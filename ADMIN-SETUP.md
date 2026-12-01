@@ -95,6 +95,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 5 (payment links, delivery galleries, and portfolio contact-form enquiries):** paste [`supabase/update-5-portal-payments-enquiries.sql`](supabase/update-5-portal-payments-enquiries.sql) into the SQL Editor and click **Run** (run update 3 first if you haven't). Projects then get **Payment** and **Delivery gallery** sections, and messages from the dylanalcoy.com contact form show on the **Enquiries** tab, tagged by site.
 - **Update 6 (automatic emails):** see **Automatic emails** below.
 - **Update 7 (AI reply drafts with quotes):** see **AI reply drafts** below.
+- **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
 
 ---
@@ -180,3 +181,15 @@ Clients who reply reach **dylan@alcoy.co.uk**. You can change that under **Price
 
 - Each draft costs about a tenth of a penny on `gpt-4o-mini`, so about $9 of credit covers several thousand drafts.
 - At most **30 drafts a day** (change it under "Most AI drafts a day"), at most **20 holding emails a day**, one holding email per person per day, and at most **80 emails a day** in total to stay inside Resend's free plan.
+
+---
+
+## Emails to hello@
+
+Emails to **hello@ascotphotography.uk** can land in the Enquiries tab (tagged **email**), get a short AI first reply, and be forwarded to you. The function lives in the ascotvisuals repo (`Siipy/aap`), which deploys it from GitHub.
+
+1. **Database.** Supabase > **SQL Editor** > **New query**. Paste all of [`supabase/update-9-inbound-email.sql`](supabase/update-9-inbound-email.sql) and click **Run**.
+2. **Redeploy `enquiry-reply`.** Supabase > **Edge Functions** > `enquiry-reply` > **Code**, paste the new [`supabase/functions/enquiry-reply/index.ts`](supabase/functions/enquiry-reply/index.ts), **Deploy**, then turn **Verify JWT** off again. This makes the confirmation email branded for ascotvisuals and stops a second "thanks" email going to people who emailed hello@ (they get the AI reply instead).
+3. Then follow **INBOX-SETUP.md** in the `aap` repo (Resend inbound address, webhook, Fasthosts forward).
+
+The confirmation that chat and form enquiries get is the same holding email as before ("Prices & auto-replies" > "Edit the holding email"). For ascotvisuals enquiries it now comes with the logo and a copy of what they sent; dylanalcoy.com enquiries keep the plain version.

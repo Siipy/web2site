@@ -101,15 +101,64 @@ function textToHtml(text: string) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222">${
     esc.split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
 }
-async function sendEmail(to: string, subject: string, text: string, replyTo: string) {
+async function sendEmail(to: string, subject: string, text: string, replyTo: string, html?: string) {
   if (!RESEND_API_KEY || !EMAIL_FROM) throw new Error('Email sending is not set up yet (add RESEND_API_KEY and EMAIL_FROM in Supabase secrets)');
   if (!(await takeSlot('emails', DAILY_EMAIL_LIMIT))) throw new Error(`Daily email limit (${DAILY_EMAIL_LIMIT}) reached; try again tomorrow`);
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, text, html: textToHtml(text), ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, text, html: html || textToHtml(text), ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+}
+
+// ---------- branded confirmation email (ascotvisuals enquiries) ----------
+// Email-safe HTML: tables and inline styles only, so it looks right in Gmail, Outlook and Apple Mail.
+const BRAND_LOGO = 'https://ascotphotography.uk/images/email-logo.png';
+const BRAND_SITE = 'https://ascotphotography.uk';
+
+function escHtml(v: unknown) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+}
+
+function brandedEmail(opts: { preheader: string; text: string; summary?: [string, string][]; summaryTitle?: string }) {
+  const paras = opts.text.trim().split(/\n{2,}/).map(p =>
+    `<p style="margin:0 0 16px">${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const rows = (opts.summary ?? []).filter(([, v]) => v && String(v).trim());
+  const summary = rows.length ? `
+    <tr><td style="padding:8px 40px 8px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1ec;border-radius:6px">
+        <tr><td style="padding:20px 24px 6px;font:600 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c4501d">${escHtml(opts.summaryTitle || 'What you sent us')}</td></tr>
+        ${rows.map(([k, v]) => `<tr><td style="padding:6px 24px;font:14px/1.5 Arial,Helvetica,sans-serif;color:#161616"><span style="display:block;font-size:12px;color:#5c5a55">${escHtml(k)}</span>${escHtml(String(v).slice(0, 600)).replace(/\n/g, '<br>')}</td></tr>`).join('')}
+        <tr><td style="height:14px;line-height:14px;font-size:0">&nbsp;</td></tr>
+      </table>
+    </td></tr>` : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>ascotvisuals</title></head>
+<body style="margin:0;padding:0;background:#f3f1ec">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escHtml(opts.preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1ec">
+  <tr><td align="center" style="padding:32px 12px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;overflow:hidden">
+      <tr><td style="padding:32px 40px 8px"><a href="${BRAND_SITE}" style="text-decoration:none"><img src="${BRAND_LOGO}" width="220" height="29" alt="ascotvisuals" style="display:block;border:0;width:220px;height:auto;font:400 26px Georgia,serif;color:#161616"></a></td></tr>
+      <tr><td style="padding:0 40px"><div style="height:3px;width:40px;background:#c4501d;margin:16px 0 24px"></div></td></tr>
+      <tr><td style="padding:0 40px 8px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#161616">${paras}</td></tr>
+      ${summary}
+      <tr><td style="padding:24px 40px 32px;font:13px/1.6 Arial,Helvetica,sans-serif;color:#5c5a55">Just reply to this email if you want to add anything.</td></tr>
+      <tr><td style="background:#121313;padding:24px 40px;font:12px/1.7 Arial,Helvetica,sans-serif;color:#9a9892">
+        <strong style="color:#f3f1ec;font-weight:600">ascotvisuals</strong> · drone photography and film, Ascot, Berkshire<br>
+        <a href="${BRAND_SITE}" style="color:#f3f1ec">ascotphotography.uk</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+function leadSummary(lead: Row): [string, string][] {
+  return [
+    ['Job', lead.service], ['Where', lead.location], ['When', lead.timing],
+    ['Details', lead.details], ['Phone', lead.phone],
+  ];
 }
 
 // ---------- drafting (OpenAI) ----------
@@ -182,15 +231,15 @@ async function writeDraft(lead: Row, settings: Row, instructions = '') {
   const prices: Row[] = await db('price_list?active=eq.true&select=id,category,name,unit,price,notes&order=sort.asc,name.asc');
 
   const transcript = (Array.isArray(lead.transcript) ? lead.transcript : []).slice(-12)
-    .map((m: Row) => `${m.role === 'user' ? 'Client' : 'Website chat'}: ${String(m.content ?? '').slice(0, 600)}`).join('\n');
+    .map((m: Row) => `${m.role === 'user' ? 'Client' : lead.channel === 'email' ? 'Automatic reply' : 'Website chat'}: ${String(m.content ?? '').slice(0, 600)}`).join('\n');
   const enquiry = [
-    `Came from: ${lead.site === 'dylanalcoy' ? 'dylanalcoy.com' : 'ascotvisuals'} ${lead.channel === 'form' ? 'contact form' : 'website chat'}`,
+    `Came from: ${lead.site === 'dylanalcoy' ? 'dylanalcoy.com' : 'ascotvisuals'} ${lead.channel === 'form' ? 'contact form' : lead.channel === 'email' ? 'email to hello@ascotphotography.uk (they already got a short automatic reply)' : 'website chat'}`,
     `Name: ${lead.name}`,
     lead.service && `Job type: ${lead.service}`,
     lead.location && `Where: ${lead.location}`,
     lead.timing && `When: ${lead.timing}`,
     lead.details && `Details: ${String(lead.details).slice(0, 2500)}`,
-    transcript && `\nThe chat:\n${transcript}`,
+    transcript && `\n${lead.channel === 'email' ? 'The emails' : 'The chat'}:\n${transcript}`,
   ].filter(Boolean).join('\n');
 
   const system = `You draft email replies to enquiries for Dylan. Dylan reads and edits every draft before it is sent, so be accurate rather than salesy.
@@ -260,9 +309,16 @@ async function autoReply(leadId: string) {
   if (settings.holding_ack && RESEND_API_KEY && EMAIL_FROM) {
     try {
       const recent = await one(`chat_leads?email=ilike.${encodeURIComponent(lead.email)}&id=neq.${leadId}&created_at=gt.${new Date(Date.now() - 864e5).toISOString()}&select=id`);
-      if (!recent && await takeSlot('holding-emails', DAILY_ACK_LIMIT)) {
+      // Emails to hello@ get their own AI first reply from the inbound-email function, so no holding email here.
+      if (lead.channel !== 'email' && !recent && await takeSlot('holding-emails', DAILY_ACK_LIMIT)) {
         const text = String(settings.holding_text || '').replaceAll('{name}', firstName(lead.name));
-        await sendEmail(lead.email, settings.holding_subject || 'Thanks for your enquiry', text, settings.reply_to);
+        // ascotvisuals enquiries (chat and form) get the branded confirmation with a copy of what they sent.
+        const html = lead.site === 'dylanalcoy' ? undefined : brandedEmail({
+          preheader: 'We have your enquiry. Dylan will be in touch, usually within a day.',
+          text,
+          summary: leadSummary(lead),
+        });
+        await sendEmail(lead.email, settings.holding_subject || 'Thanks for your enquiry', text, settings.reply_to, html);
         await saveReply(leadId, { ack_sent_at: new Date().toISOString() });
       }
     } catch (err) {
