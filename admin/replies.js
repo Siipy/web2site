@@ -234,7 +234,7 @@
                 <summary>Edit the holding email</summary>
                 <div class="stack nested">
                     <label>Subject<input type="text" name="holding_subject" value="${esc(s.holding_subject || '')}"></label>
-                    <label>Message <span class="hint">{name} becomes their first name</span><textarea name="holding_text" rows="6">${esc(s.holding_text || '')}</textarea></label>
+                    <label>Message <span class="hint">{name} becomes their first name. Used for dylanalcoy.com enquiries; ascotvisuals ones get a fixed branded "we" version.</span><textarea name="holding_text" rows="6">${esc(s.holding_text || '')}</textarea></label>
                 </div>
             </details>
 
