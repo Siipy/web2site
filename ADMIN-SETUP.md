@@ -111,7 +111,7 @@ Each project also has an **Automatic emails to this client** tick box, if you ev
 
 The enquiry replies use this too, so you only do it once.
 
-1. Go to **resend.com** and sign up (the free plan is plenty: 3,000 emails a month).
+1. Go to **resend.com** and sign up (the free plan is plenty: 100 emails a day, 3,000 a month).
 2. **Domains > Add domain**, type `dylanalcoy.com`, and pick **Ireland (eu-west-1)**.
 3. Resend shows 3 or 4 DNS records. Add each one where you manage `dylanalcoy.com` (the same place as the GitHub Pages records). Then click **Verify DNS records**. It can take a few minutes to an hour.
 4. **API Keys > Create API key**, name it `supabase`, permission **Sending access**, and copy the key (it starts with `re_`). You'll only see it once.
