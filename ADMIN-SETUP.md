@@ -74,6 +74,10 @@ The old public `tracking.json` has been removed: client progress now lives only 
 3. On the **Projects** tab, **Copy client link** gives you a link that opens their progress straight away. Send it to them.
 4. As the job moves along, click **✓ Next step**. It marks the current step done (with today's date) and moves on to the next one. To add a gallery or video link to a step, use **Edit**.
 
+**Payments:** in a project's **Edit**, paste a Stripe payment link (Stripe > Payment links > New, copy the `buy.stripe.com/…` link), the amount and the button text. The client sees a **Pay** button in their portal. Tick **Paid** once the money arrives and it changes to "Paid, thank you". The Projects tab shows **Unpaid** or **Paid** on each job.
+
+**Delivering photos:** in a project's **Edit**, under **Delivery gallery**, click **+ Add photos**, wait for them to upload, then **Save changes**. They appear at the bottom of the client's portal, where they can open, swipe through and download each one. For full-size originals, paste a WeTransfer, Google Drive or Dropbox link into **"Download all" link**. Anyone with the project's code can see its photos, so treat codes like a password.
+
 Photos are automatically resized to 2560px on the longest side before uploading, so the site stays fast and you stay well inside the free storage.
 
 ## Good to know
@@ -88,3 +92,4 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 2 (portal shows client names):** paste [`supabase/update-2-portal-client-name.sql`](supabase/update-2-portal-client-name.sql) into the SQL Editor and click **Run**. New setups already include it.
 - **Update 3 (Enquiries tab, for the ascotvisuals website chat):** paste [`supabase/update-3-chat-leads.sql`](supabase/update-3-chat-leads.sql) into the SQL Editor and click **Run**. Chat enquiries then appear in the **Enquiries** tab. The rest of the chat setup is in `CHAT-SETUP.md` in the aap repo.
 - **Update 4 (every website chat, not just enquiries):** paste [`supabase/update-4-chat-conversations.sql`](supabase/update-4-chat-conversations.sql) into the SQL Editor and click **Run**. Conversations then appear under **All chats** on the Enquiries tab.
+- **Update 5 (payment links, delivery galleries, and portfolio contact-form enquiries):** paste [`supabase/update-5-portal-payments-enquiries.sql`](supabase/update-5-portal-payments-enquiries.sql) into the SQL Editor and click **Run** (run update 3 first if you haven't). Projects then get **Payment** and **Delivery gallery** sections, and messages from the dylanalcoy.com contact form show on the **Enquiries** tab, tagged by site.

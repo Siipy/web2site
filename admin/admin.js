@@ -21,6 +21,11 @@
     const views = ['setup', 'login', 'reset', 'denied', 'app'];
     const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null, convos: null };
     const LEAD_STATUS = { new: 'New', replied: 'Replied', closed: 'Closed' };
+    const SITE_NAMES = { dylanalcoy: 'dylanalcoy.com', ascotvisuals: 'ascotvisuals' };
+    let leadFilter = 'all';
+    function leadSource(l) {
+        return `${SITE_NAMES[l.site] || l.site || 'ascotvisuals'} · ${l.channel === 'form' ? 'contact form' : 'chat'}`;
+    }
     let sb = null;
     let loadedFor = null;
     let recovering = /type=recovery/.test(window.location.hash);
@@ -44,6 +49,9 @@
         toast(`${what}: ${err && err.message ? err.message : 'something went wrong'}`, true);
     }
     function check({ data, error }) {
+        if (error && /column|function .* does not exist|schema cache/i.test(error.message || '')) {
+            throw new Error(`${error.message}. Run the newest file in the supabase folder (see ADMIN-SETUP.md), then refresh`);
+        }
         if (error) throw error;
         return data;
     }
@@ -93,8 +101,8 @@
         return titleFromFilename(name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
     }
 
-    async function storeBlob({ blob, ext, type }, slug) {
-        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${slug}.${ext}`;
+    async function storeBlob({ blob, ext, type }, slug, folder = '') {
+        const path = `${folder}${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${slug}.${ext}`;
         check(await sb.storage.from(BUCKET).upload(path, blob, { contentType: type, cacheControl: '31536000' }));
         return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     }
@@ -112,6 +120,19 @@
             console.warn('Could not make the small copy; the full photo will be used instead.', err);
             return { src, thumbnail: null };
         }
+    }
+
+    // Delivery photos for one client, kept in their own folder.
+    async function uploadDeliveryPhoto(file, code) {
+        const slug = fileSlug(file.name);
+        const folder = `delivery/${code.toLowerCase().replace(/[^a-z0-9-]/g, '')}/`;
+        const full = await prepareImage(file);
+        const src = await storeBlob(full, slug, folder);
+        let thumb = null;
+        if (full.resizable) {
+            try { thumb = await storeBlob(await prepareImage(file, THUMB_SIDE, THUMB_QUALITY), `${slug}-small`, folder); } catch (e) { /* use the full photo */ }
+        }
+        return { src, thumb, title: titleFromFilename(file.name) };
     }
 
     // Video covers only ever show in the grid, so they're stored small.
@@ -541,6 +562,17 @@
         return `${new URL('../track.html', window.location.href).href}?code=${encodeURIComponent(code)}`;
     }
 
+    function paymentPill(p) {
+        if (!p.payment_url) return '';
+        return p.paid
+            ? ' <span class="status-pill status-paid">Paid</span>'
+            : ` <span class="status-pill status-new">Unpaid${p.payment_amount ? ` ${esc(p.payment_amount)}` : ''}</span>`;
+    }
+    // Before update-5 is run the new project columns don't exist yet.
+    function hasUpdate5() {
+        return !state.projects.length || 'delivery' in state.projects[0];
+    }
+
     function renderProjects() {
         const list = $('#project-list');
         if (!state.projects.length) {
@@ -554,7 +586,7 @@
             const finished = steps.length > 0 && steps.every(s => s.status === 'completed');
             return `<div class="list-row">
                 <div class="list-main">
-                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span></h3>
+                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span>${paymentPill(p)}${Array.isArray(p.delivery) && p.delivery.length ? ` <span class="status-pill">${p.delivery.length} photo${p.delivery.length === 1 ? '' : 's'}</span>` : ''}</h3>
                     <p>${client && client !== p.title ? `${esc(client)} · ` : ''}${esc(p.current_status || 'No status yet')}</p>
                     <div class="progress" title="${pct}% done"><span style="width:${pct}%"></span></div>
                 </div>
@@ -616,6 +648,10 @@
         const isNew = !project;
         project = project || { client_id: presetClientId || null, code: '', title: clientName(presetClientId) || '', current_status: '', steps: [] };
         let steps = (Array.isArray(project.steps) ? project.steps : []).map(s => ({ ...s }));
+        const extras = hasUpdate5();
+        const originalDelivery = Array.isArray(project.delivery) ? project.delivery : [];
+        let delivery = originalDelivery.map(d => ({ ...d }));
+        let uploading = 0;
 
         const clientOptions = ['<option value="">No client</option>']
             .concat(state.clients.map(c => `<option value="${esc(c.id)}" ${c.id === project.client_id ? 'selected' : ''}>${esc(c.name)}</option>`))
@@ -639,6 +675,26 @@
                 <button type="button" class="btn" id="add-step">+ Add step</button>
                 <button type="button" class="btn" id="standard-steps">Use standard steps</button>
             </div>
+            ${extras ? `
+            <p class="section-label">Payment</p>
+            <label>Payment link <span class="hint">paste a Stripe payment link (or any pay page). Leave empty to hide</span>
+                <input type="url" name="payment_url" placeholder="https://buy.stripe.com/…" value="${esc(project.payment_url || '')}"></label>
+            <div class="row">
+                <label>Amount <span class="hint">shown as typed</span><input type="text" name="payment_amount" maxlength="40" placeholder="£150" value="${esc(project.payment_amount || '')}"></label>
+                <label>Button text <input type="text" name="payment_label" maxlength="40" placeholder="Pay deposit" value="${esc(project.payment_label || '')}"></label>
+            </div>
+            <label class="check"><input type="checkbox" name="paid" ${project.paid ? 'checked' : ''}> Paid (the client sees "Paid, thank you" instead of the button)</label>
+
+            <p class="section-label">Delivery gallery</p>
+            <p class="muted">Photos added here show in the client's portal, where they can view and download each one. Anyone with the code can see them.</p>
+            <div class="delivery-grid" id="delivery-grid"></div>
+            <div class="row">
+                <label class="btn" style="flex:0 0 auto">+ Add photos<input type="file" id="delivery-input" accept="image/*" multiple hidden></label>
+                <span class="muted" id="delivery-msg"></span>
+            </div>
+            <label>"Download all" link <span class="hint">optional, e.g. a WeTransfer, Google Drive or Dropbox link to the full-size files</span>
+                <input type="url" name="download_url" placeholder="https://…" value="${esc(project.download_url || '')}"></label>
+            ` : '<p class="muted">Run <strong>supabase/update-5-portal-payments-enquiries.sql</strong> in Supabase to add payment links and delivery galleries here.</p>'}
             ${drawerFoot(isNew ? 'Create project' : 'Save changes', !isNew)}
         `, async form => {
             const fd = new FormData(form);
@@ -664,8 +720,24 @@
                 steps: cleanSteps,
                 updated_at: todayIso()
             };
+            if (extras) {
+                if (uploading) throw new Error('Wait for the photos to finish uploading');
+                for (const field of ['payment_url', 'download_url']) {
+                    const v = String(fd.get(field) || '').trim();
+                    if (v && !isHttpUrl(v)) throw new Error('Links should start with https://');
+                    row[field] = v || null;
+                }
+                row.payment_amount = String(fd.get('payment_amount') || '').trim() || null;
+                row.payment_label = String(fd.get('payment_label') || '').trim() || null;
+                row.paid = fd.get('paid') === 'on';
+                row.delivery = delivery;
+            }
             if (isNew) check(await sb.from('projects').insert(row));
             else check(await sb.from('projects').update(row).eq('id', project.id));
+            if (extras) {
+                const kept = new Set(delivery.map(d => d.src));
+                for (const d of originalDelivery) if (!kept.has(d.src)) { await removeUploaded(d.src); await removeUploaded(d.thumb); }
+            }
             toast(isNew ? `Created ${row.title} (${code})` : `Saved ${row.title}`);
             await loadAll();
         });
@@ -747,6 +819,41 @@
         });
         renderSteps();
 
+        if (extras) {
+            const grid = $('#delivery-grid');
+            const msg = $('#delivery-msg');
+            const renderDelivery = () => {
+                grid.innerHTML = delivery.length
+                    ? delivery.map((d, i) => `<div class="delivery-tile"><img src="${esc(d.thumb || d.src)}" alt="" loading="lazy"><button type="button" class="icon-btn" data-remove-photo="${i}" aria-label="Remove photo">✕</button></div>`).join('')
+                    : '<div class="empty">No photos yet.</div>';
+            };
+            renderDelivery();
+            grid.addEventListener('click', e => {
+                const rm = e.target.closest('[data-remove-photo]');
+                if (!rm) return;
+                delivery.splice(Number(rm.dataset.removePhoto), 1);
+                renderDelivery();
+            });
+            $('#delivery-input').addEventListener('change', async e => {
+                const files = [...e.target.files];
+                e.target.value = '';
+                const code = String(form.elements.code.value || 'project').trim() || 'project';
+                uploading += files.length;
+                let done = 0;
+                msg.textContent = `Uploading 0 of ${files.length}…`;
+                for (const file of files) {
+                    try {
+                        delivery.push(await uploadDeliveryPhoto(file, code));
+                        renderDelivery();
+                    } catch (err) {
+                        fail(err, 'Could not upload');
+                    }
+                    uploading--;
+                    msg.textContent = ++done < files.length ? `Uploading ${done} of ${files.length}…` : 'Uploaded. Press Save to publish them.';
+                }
+            });
+        }
+
         const del = form.querySelector('[data-drawer-delete]');
         if (del) del.addEventListener('click', async () => {
             if (!confirm(`Delete the project "${project.title}" (${project.code})? The client's tracking code will stop working.`)) return;
@@ -774,16 +881,21 @@
             return;
         }
         if (!state.leads.length) {
-            list.innerHTML = '<div class="empty">No chat enquiries yet.</div>';
+            list.innerHTML = '<div class="empty">No enquiries yet.</div>';
             return;
         }
-        list.innerHTML = state.leads.map(l => {
+        const sites = [...new Set(state.leads.map(l => l.site || 'ascotvisuals'))];
+        const shown = state.leads.filter(l => leadFilter === 'all' || (l.site || 'ascotvisuals') === leadFilter);
+        const filters = sites.length > 1 ? `<div class="lead-filters">${['all', ...sites].map(f =>
+            `<button type="button" class="btn btn-small${f === leadFilter ? ' btn-primary' : ''}" data-lead-filter="${esc(f)}">${f === 'all' ? 'All' : esc(SITE_NAMES[f] || f)}</button>`).join('')}</div>` : '';
+        list.innerHTML = filters + shown.map(l => {
             const what = [l.service, l.location, l.timing].filter(Boolean).map(esc).join(' · ');
             return `<div class="list-row${l.status === 'closed' ? ' faded' : ''}">
                 <div class="list-main">
-                    <h3>${esc(l.name)} <span class="status-pill status-${esc(l.status)}">${esc(LEAD_STATUS[l.status] || l.status)}</span></h3>
+                    <h3>${esc(l.name)} <span class="status-pill status-${esc(l.status)}">${esc(LEAD_STATUS[l.status] || l.status)}</span> <span class="site-pill site-${esc(l.site || 'ascotvisuals')}">${esc(leadSource(l))}</span></h3>
                     <p><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? ` · <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ''} · ${esc(prettyDate(l.created_at))}</p>
                     ${what ? `<p>${what}</p>` : ''}
+                    ${l.channel === 'form' && l.details ? `<p class="convo-opener">${esc(l.details.length > 120 ? l.details.slice(0, 120) + '…' : l.details)}</p>` : ''}
                 </div>
                 <div class="list-actions">
                     ${l.status === 'new' ? `<button class="btn btn-small" type="button" data-lead-replied="${esc(l.id)}">✓ Replied</button>` : ''}
@@ -862,6 +974,7 @@
         const already = state.clients.some(c => c.email && c.email.toLowerCase() === lead.email.toLowerCase());
         openDrawer('Enquiry', `
             <div class="lead-facts">
+                <div><span>From</span>${esc(leadSource(lead))}</div>
                 <div><span>Name</span>${esc(lead.name)}</div>
                 <div><span>Email</span><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></div>
                 ${lead.phone ? `<div><span>Phone</span><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></div>` : ''}
@@ -887,7 +1000,7 @@
         if (toClient) toClient.addEventListener('click', async () => {
             toClient.disabled = true;
             try {
-                const notes = ['From the website chat.', lead.service && `Job: ${lead.service}`, lead.location && `Where: ${lead.location}`, lead.timing && `When: ${lead.timing}`, lead.details]
+                const notes = [`From the ${leadSource(lead)}.`, lead.service && `Job: ${lead.service}`, lead.location && `Where: ${lead.location}`, lead.timing && `When: ${lead.timing}`, lead.details]
                     .filter(Boolean).join('\n');
                 check(await sb.from('clients').insert({ name: lead.name, email: lead.email, phone: lead.phone || null, notes }));
                 toast(`Added ${lead.name} to clients`);
@@ -1019,6 +1132,8 @@
 
         // Enquiries
         $('#lead-list').addEventListener('click', e => {
+            const filter = e.target.closest('[data-lead-filter]');
+            if (filter) { leadFilter = filter.dataset.leadFilter; return renderLeads(); }
             const view = e.target.closest('[data-view-lead]');
             if (view) return openLeadViewer(state.leads.find(l => l.id === view.dataset.viewLead));
             const done = e.target.closest('[data-lead-replied]');
