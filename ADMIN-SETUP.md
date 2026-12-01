@@ -93,3 +93,51 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 3 (Enquiries tab, for the ascotvisuals website chat):** paste [`supabase/update-3-chat-leads.sql`](supabase/update-3-chat-leads.sql) into the SQL Editor and click **Run**. Chat enquiries then appear in the **Enquiries** tab. The rest of the chat setup is in `CHAT-SETUP.md` in the aap repo.
 - **Update 4 (every website chat, not just enquiries):** paste [`supabase/update-4-chat-conversations.sql`](supabase/update-4-chat-conversations.sql) into the SQL Editor and click **Run**. Conversations then appear under **All chats** on the Enquiries tab.
 - **Update 5 (payment links, delivery galleries, and portfolio contact-form enquiries):** paste [`supabase/update-5-portal-payments-enquiries.sql`](supabase/update-5-portal-payments-enquiries.sql) into the SQL Editor and click **Run** (run update 3 first if you haven't). Projects then get **Payment** and **Delivery gallery** sections, and messages from the dylanalcoy.com contact form show on the **Enquiries** tab, tagged by site.
+- **Update 7 (AI reply drafts with quotes):** see the next section.
+
+## AI reply drafts
+
+When an enquiry arrives (website chat or contact form), the AI writes a reply for you using your **private price list**, including a quote when the job is clear enough. You'll find it in the enquiry on the **Enquiries** tab: read it, change anything, and tap **Send**. Nothing goes to a client without you pressing Send, apart from an optional short holding email ("thanks, I'll be in touch") that goes out straight away. You can turn that off.
+
+Your prices live only in the database, behind your login. They are never shown on either website.
+
+### Set it up (about 15 minutes, once)
+
+**1. Database.** Supabase > **SQL Editor** > **New query**. Paste all of [`supabase/update-7-ai-replies.sql`](supabase/update-7-ai-replies.sql) and click **Run**. You should see "Success. No rows returned".
+
+**2. The reply function.**
+1. Supabase > **Edge Functions** > **Deploy a new function** > **Via Editor**.
+2. Name it `enquiry-reply` (exactly that).
+3. Delete the sample code, paste all of [`supabase/functions/enquiry-reply/index.ts`](supabase/functions/enquiry-reply/index.ts) and click **Deploy function**.
+4. Open the function's **Details** (or **Settings**), turn **off** "Verify JWT", and **Save**.
+
+Every time you redeploy from the editor, "Verify JWT" turns itself back on. Turn it off again after each redeploy, or new enquiries won't get drafts.
+
+The OpenAI key you added for the website chat is shared, so drafts work from here. Steps 3 and 4 are only for sending emails.
+
+**3. Email sending (Resend), shared.** This also powers the automatic reminder emails, so you only do it once.
+1. Go to **resend.com** and sign up (free: 100 emails a day, 3,000 a month).
+2. **Domains** > **Add domain**. Type `dylanalcoy.com`, choose region **Ireland (eu-west-1)** and click **Add**.
+3. Resend shows a few DNS records (an MX and TXT on `send`, and a TXT on `resend._domainkey`). Add each one at the company you bought the domain from, on its DNS page, exactly as shown. These don't affect your existing email or website.
+4. Back in Resend, click **Verify DNS records**. It can take a few minutes, occasionally a few hours.
+5. **API Keys** > **Create API key**. Name it `supabase`, permission **Sending access**, click **Add**, and copy the key (starts with `re_`).
+
+**4. Give Supabase the email details.** Supabase > **Edge Functions** > **Secrets**, add two secrets:
+- `RESEND_API_KEY`: the key from step 3.
+- `EMAIL_FROM`: `Dylan Alcoy <hello@dylanalcoy.com>` (any address at the domain you verified; it doesn't need a real mailbox).
+
+Clients who reply reach **dylan@alcoy.co.uk**. You can change that under **Prices & auto-replies** > "Replies go to".
+
+**5. Check it.** Open dylanalcoy.com/admin > **Enquiries** > **Prices & auto-replies**. The box at the top should show four green ticks. Tap **Send me a test email**. Then send yourself a test enquiry through the contact form: the holding email should arrive within a minute, and the draft appears in the enquiry a few seconds later.
+
+### Using it
+
+- **Prices & auto-replies** (Enquiries tab): edit, add or untick prices, and tell the AI anything for this week ("away 22-28 Dec", "free most weekdays"). The starting prices are suggestions from the pricing research, so change them to suit you. Percent lines (weekend, rush, plan discounts) apply to the work, not to travel.
+- Each enquiry shows **Draft ready**, **Drafting…**, **Reply sent** or **Draft failed**. Open it to read the draft. Totals are worked out from your price list, not by the AI, so they always add up.
+- Not quite right? Edit the text, or open **Rewrite the draft**, type what to change ("offer the Signature package", "I'm free on the 14th") and tap **Rewrite with AI**.
+- Older enquiries, or ones that came in before setup, show **Write a draft**.
+
+### Cost and limits
+
+- Each draft costs about a tenth of a penny on `gpt-4o-mini`, so about $9 of credit covers several thousand drafts.
+- At most **30 drafts a day** (change it under "Most AI drafts a day"), at most **20 holding emails a day**, one holding email per person per day, and at most **80 emails a day** in total to stay inside Resend's free plan.
