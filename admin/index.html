@@ -10,6 +10,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="replies.css">
+    <link rel="stylesheet" href="automations.css">
 </head>
 <body>
     <!-- Not set up yet -->
@@ -57,6 +59,7 @@
                 <button class="tab" role="tab" data-tab="projects">Projects</button>
                 <button class="tab" role="tab" data-tab="clients">Clients</button>
                 <button class="tab" role="tab" data-tab="leads">Enquiries <span class="tab-count" id="leads-count" hidden></span></button>
+                <button class="tab" role="tab" data-tab="automations">Automations</button>
             </nav>
             <button class="btn btn-small" type="button" data-action="logout">Log out</button>
             <a class="btn btn-small" href="prints.html">Prints</a>
@@ -129,6 +132,17 @@
                 </div>
                 <div id="convo-list" class="list"></div>
             </section>
+
+            <!-- AUTOMATIONS (invoice reminders, review requests, weather alerts) -->
+            <section id="tab-automations" class="tab-panel" hidden>
+                <div class="panel-head">
+                    <div>
+                        <h2>Automations</h2>
+                        <p class="muted">Emails that send themselves. Each one has its own switch, and they all start off.</p>
+                    </div>
+                </div>
+                <div id="automations-body"><div class="empty">Loading…</div></div>
+            </section>
         </main>
     </div>
 
@@ -146,6 +160,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
     <script src="../site-config.js"></script>
+    <script src="replies.js"></script>
+    <script src="automations.js"></script>
     <script src="admin.js"></script>
 </body>
 </html>
