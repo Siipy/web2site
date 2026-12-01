@@ -19,7 +19,8 @@
 
     const $ = sel => document.querySelector(sel);
     const views = ['setup', 'login', 'reset', 'denied', 'app'];
-    const state = { gallery: [], clients: [], projects: [] };
+    const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null };
+    const LEAD_STATUS = { new: 'New', replied: 'Replied', closed: 'Closed' };
     let sb = null;
     let loadedFor = null;
     let recovering = /type=recovery/.test(window.location.hash);
@@ -178,6 +179,7 @@
             state.gallery = check(gallery);
             state.clients = check(clients);
             state.projects = check(projects);
+            await loadLeads();
             renderAll();
         } catch (err) {
             fail(err, 'Could not load your data');
@@ -188,6 +190,17 @@
         renderSmallCopiesButton();
         renderProjects();
         renderClients();
+        renderLeads();
+    }
+
+    // Kept apart from loadAll so the rest of the dashboard works before update-3-chat-leads.sql is run.
+    async function loadLeads() {
+        const [leads, usage] = await Promise.all([
+            sb.from('chat_leads').select('*').order('created_at', { ascending: false }).limit(200),
+            sb.from('chat_usage').select('count').eq('bucket', 'site').eq('day', new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' })).maybeSingle()
+        ]);
+        state.leads = leads.error ? null : leads.data;
+        state.usageToday = usage.error ? null : (usage.data ? usage.data.count : 0);
     }
 
     // ================= GALLERY =================
@@ -745,6 +758,103 @@
         });
     }
 
+    // ================= ENQUIRIES (website chat) =================
+    function renderLeads() {
+        const list = $('#lead-list');
+        const count = $('#leads-count');
+        const fresh = (state.leads || []).filter(l => l.status === 'new').length;
+        count.hidden = !fresh;
+        count.textContent = fresh;
+        $('#chat-usage').textContent = state.usageToday === null ? '' : `Chat messages today: ${state.usageToday}`;
+        if (state.leads === null) {
+            list.innerHTML = '<div class="empty">Not set up yet. Run <strong>supabase/update-3-chat-leads.sql</strong> in the Supabase SQL Editor (see ADMIN-SETUP.md).</div>';
+            return;
+        }
+        if (!state.leads.length) {
+            list.innerHTML = '<div class="empty">No chat enquiries yet.</div>';
+            return;
+        }
+        list.innerHTML = state.leads.map(l => {
+            const what = [l.service, l.location, l.timing].filter(Boolean).map(esc).join(' · ');
+            return `<div class="list-row${l.status === 'closed' ? ' faded' : ''}">
+                <div class="list-main">
+                    <h3>${esc(l.name)} <span class="status-pill status-${esc(l.status)}">${esc(LEAD_STATUS[l.status] || l.status)}</span></h3>
+                    <p><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? ` · <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ''} · ${esc(prettyDate(l.created_at))}</p>
+                    ${what ? `<p>${what}</p>` : ''}
+                </div>
+                <div class="list-actions">
+                    ${l.status === 'new' ? `<button class="btn btn-small" type="button" data-lead-replied="${esc(l.id)}">✓ Replied</button>` : ''}
+                    <button class="btn btn-small" type="button" data-view-lead="${esc(l.id)}">View</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function setLeadStatus(id, status) {
+        try {
+            check(await sb.from('chat_leads').update({ status }).eq('id', id));
+            await loadAll();
+        } catch (err) {
+            fail(err, 'Could not update');
+        }
+    }
+
+    function openLeadViewer(lead) {
+        const transcript = (Array.isArray(lead.transcript) ? lead.transcript : []).map(m =>
+            `<div class="chat-line ${m.role === 'user' ? 'them' : ''}"><span>${m.role === 'user' ? esc(lead.name) : 'Chat'}</span>${esc(m.content)}</div>`
+        ).join('');
+        const already = state.clients.some(c => c.email && c.email.toLowerCase() === lead.email.toLowerCase());
+        openDrawer('Enquiry', `
+            <div class="lead-facts">
+                <div><span>Name</span>${esc(lead.name)}</div>
+                <div><span>Email</span><a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a></div>
+                ${lead.phone ? `<div><span>Phone</span><a href="tel:${esc(lead.phone)}">${esc(lead.phone)}</a></div>` : ''}
+                ${lead.service ? `<div><span>Job</span>${esc(lead.service)}</div>` : ''}
+                ${lead.location ? `<div><span>Where</span>${esc(lead.location)}</div>` : ''}
+                ${lead.timing ? `<div><span>When</span>${esc(lead.timing)}</div>` : ''}
+                <div><span>Received</span>${esc(new Date(lead.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</div>
+            </div>
+            ${lead.details ? `<p>${esc(lead.details)}</p>` : ''}
+            <label>Status
+                <select name="status">${Object.entries(LEAD_STATUS).map(([v, t]) => `<option value="${v}"${v === lead.status ? ' selected' : ''}>${t}</option>`).join('')}</select>
+            </label>
+            ${already ? '<p class="muted">Already in your clients.</p>' : '<button type="button" class="btn" data-lead-to-client>+ Add to clients</button>'}
+            ${transcript ? `<p class="section-label">The chat</p><div class="chat-transcript">${transcript}</div>` : ''}
+            ${drawerFoot('Save', true)}
+        `, async form => {
+            check(await sb.from('chat_leads').update({ status: new FormData(form).get('status') }).eq('id', lead.id));
+            toast('Saved');
+            await loadAll();
+        });
+        const form = $('#drawer-form');
+        const toClient = form.querySelector('[data-lead-to-client]');
+        if (toClient) toClient.addEventListener('click', async () => {
+            toClient.disabled = true;
+            try {
+                const notes = ['From the website chat.', lead.service && `Job: ${lead.service}`, lead.location && `Where: ${lead.location}`, lead.timing && `When: ${lead.timing}`, lead.details]
+                    .filter(Boolean).join('\n');
+                check(await sb.from('clients').insert({ name: lead.name, email: lead.email, phone: lead.phone || null, notes }));
+                toast(`Added ${lead.name} to clients`);
+                toClient.replaceWith(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Added to your clients.' }));
+                await loadAll();
+            } catch (err) {
+                toClient.disabled = false;
+                fail(err, 'Could not add client');
+            }
+        });
+        form.querySelector('[data-drawer-delete]').addEventListener('click', async () => {
+            if (!confirm(`Delete the enquiry from ${lead.name}?`)) return;
+            try {
+                check(await sb.from('chat_leads').delete().eq('id', lead.id));
+                closeDrawer();
+                toast('Deleted');
+                await loadAll();
+            } catch (err) {
+                fail(err, 'Could not delete');
+            }
+        });
+    }
+
     // ---------- Auth ----------
     async function route(session) {
         if (recovering) return showView('reset');
@@ -851,6 +961,14 @@
             }
         });
 
+        // Enquiries
+        $('#lead-list').addEventListener('click', e => {
+            const view = e.target.closest('[data-view-lead]');
+            if (view) return openLeadViewer(state.leads.find(l => l.id === view.dataset.viewLead));
+            const done = e.target.closest('[data-lead-replied]');
+            if (done) setLeadStatus(done.dataset.leadReplied, 'replied');
+        });
+
         // Drawer
         $('#drawer-close').addEventListener('click', closeDrawer);
         $('#drawer-backdrop').addEventListener('click', closeDrawer);
@@ -880,7 +998,7 @@
         wireEvents();
         try {
             const saved = localStorage.getItem('admin-tab');
-            if (['gallery', 'projects', 'clients'].includes(saved)) selectTab(saved);
+            if (['gallery', 'projects', 'clients', 'leads'].includes(saved)) selectTab(saved);
         } catch (e) { /* ignore */ }
         sb.auth.onAuthStateChange((event, session) => {
             if (event === 'PASSWORD_RECOVERY') {
