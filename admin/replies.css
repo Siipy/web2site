@@ -1,0 +1,35 @@
+/* AI reply drafts and the private price list (admin/replies.js) */
+.reply-slot { display: flex; flex-direction: column; gap: .75rem; }
+.reply-slot:empty { display: none; }
+.reply-slot textarea { min-height: 16rem; line-height: 1.45; }
+.reply-send { align-self: stretch; }
+.reply-redo summary, .drawer details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.reply-redo[open] { display: flex; flex-direction: column; gap: .6rem; }
+.reply-redo .btn { align-self: flex-start; }
+.reply-sent-box { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); font-size: .9rem; }
+.reply-wait { animation: reply-pulse 1.4s ease-in-out infinite; }
+@keyframes reply-pulse { 50% { opacity: .45; } }
+
+.status-pill.reply-ready { border-color: var(--accent); color: var(--accent); }
+.status-pill.reply-sent { border-color: var(--ok); color: var(--ok); }
+.status-pill.reply-failed { border-color: var(--danger); color: var(--danger); }
+
+.stack.nested { margin-top: .75rem; }
+.setup-status { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem .9rem; display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; }
+.setup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; font-size: .9rem; }
+.setup-list .ok { color: var(--ok); }
+.setup-list .todo { color: var(--muted); }
+
+.price-list { display: flex; flex-direction: column; gap: .6rem; }
+.price-row { display: flex; flex-direction: column; gap: .45rem; padding: .7rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.price-row.faded { opacity: .55; }
+.price-top { display: flex; gap: .5rem; align-items: center; }
+.price-top input { flex: 1; font-weight: 600; }
+.price-mid { display: flex; gap: .5rem; align-items: center; }
+.price-mid select { flex: 1 1 7rem; min-width: 0; }
+.price-bottom { display: flex; gap: .5rem; }
+.price-bottom input { font-size: .85rem; min-width: 0; }
+.price-bottom input[name=category] { flex: 0 0 6.5rem; }
+.price-bottom input[name=notes] { flex: 1; }
+.price-amount { flex-direction: row; align-items: center; gap: .3rem; flex: 0 1 7rem; color: var(--muted); }
+.price-amount input { width: 100%; min-width: 0; }
