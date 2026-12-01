@@ -28,6 +28,7 @@
     }
     let sb = null;
     let loadedFor = null;
+    let automationsReady = false;
     let recovering = /type=recovery/.test(window.location.hash);
 
     // ---------- Small helpers ----------
@@ -202,6 +203,7 @@
             state.projects = check(projects);
             await loadLeads();
             renderAll();
+            if (window.AdminAutomations) window.AdminAutomations.refresh();
         } catch (err) {
             fail(err, 'Could not load your data');
         }
@@ -573,6 +575,16 @@
         return !state.projects.length || 'delivery' in state.projects[0];
     }
 
+    // Before update-6 is run the shoot date/location columns don't exist yet.
+    function hasUpdate6() {
+        return state.projects.length ? 'job_date' in state.projects[0] : hasUpdate5();
+    }
+    function shootPill(p) {
+        if (!p.job_date) return '';
+        const d = new Date(`${p.job_date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+        return ` <span class="status-pill" title="${esc(p.job_location || '')}">Shoot ${esc(d)}</span>`;
+    }
+
     function renderProjects() {
         const list = $('#project-list');
         if (!state.projects.length) {
@@ -586,7 +598,7 @@
             const finished = steps.length > 0 && steps.every(s => s.status === 'completed');
             return `<div class="list-row">
                 <div class="list-main">
-                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span>${paymentPill(p)}${Array.isArray(p.delivery) && p.delivery.length ? ` <span class="status-pill">${p.delivery.length} photo${p.delivery.length === 1 ? '' : 's'}</span>` : ''}</h3>
+                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span>${shootPill(p)}${paymentPill(p)}${Array.isArray(p.delivery) && p.delivery.length ? ` <span class="status-pill">${p.delivery.length} photo${p.delivery.length === 1 ? '' : 's'}</span>` : ''}</h3>
                     <p>${client && client !== p.title ? `${esc(client)} · ` : ''}${esc(p.current_status || 'No status yet')}</p>
                     <div class="progress" title="${pct}% done"><span style="width:${pct}%"></span></div>
                 </div>
@@ -649,6 +661,7 @@
         project = project || { client_id: presetClientId || null, code: '', title: clientName(presetClientId) || '', current_status: '', steps: [] };
         let steps = (Array.isArray(project.steps) ? project.steps : []).map(s => ({ ...s }));
         const extras = hasUpdate5();
+        const shoot = hasUpdate6() && (isNew || 'job_date' in project);
         const originalDelivery = Array.isArray(project.delivery) ? project.delivery : [];
         let delivery = originalDelivery.map(d => ({ ...d }));
         let uploading = 0;
@@ -668,6 +681,15 @@
                 </div></label>
             <label>Status headline <span class="hint">leave empty to use the current step's title</span>
                 <input type="text" name="current_status" maxlength="160" placeholder="Automatic" value="${esc(project.current_status && project.current_status !== headlineFor(steps) ? project.current_status : '')}"></label>
+
+            ${shoot ? `
+            <p class="section-label">Shoot</p>
+            <div class="row">
+                <label>Shoot date <span class="hint">for the weather alert</span><input type="date" name="job_date" value="${esc(project.job_date || '')}"></label>
+                <label>Postcode or place <span class="hint">e.g. SL5 7JX</span><input type="text" name="job_location" maxlength="120" placeholder="SL5 7JX" value="${esc(project.job_location || '')}"></label>
+            </div>
+            <label class="check"><input type="checkbox" name="auto_emails" ${project.auto_emails === false ? '' : 'checked'}> Automatic emails to this client (payment reminders, review request)</label>
+            ` : ''}
 
             <p class="section-label">Progress steps</p>
             <div class="steps" id="steps"></div>
@@ -731,6 +753,11 @@
                 row.payment_label = String(fd.get('payment_label') || '').trim() || null;
                 row.paid = fd.get('paid') === 'on';
                 row.delivery = delivery;
+            }
+            if (shoot) {
+                row.job_date = String(fd.get('job_date') || '') || null;
+                row.job_location = String(fd.get('job_location') || '').trim() || null;
+                row.auto_emails = fd.get('auto_emails') === 'on';
             }
             if (isNew) check(await sb.from('projects').insert(row));
             else check(await sb.from('projects').update(row).eq('id', project.id));
@@ -1039,6 +1066,10 @@
         }
         loadedFor = session.user.id;
         showView('app');
+        if (window.AdminAutomations && !automationsReady) {
+            automationsReady = true;
+            window.AdminAutomations.init({ sb, toast, fail, esc, projects: () => state.projects });
+        }
         loadAll();
     }
 
@@ -1158,6 +1189,8 @@
 
     function selectTab(name) {
         document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+        const active = document.querySelector('.tab.active');
+        if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== `tab-${name}`; });
         try { localStorage.setItem('admin-tab', name); } catch (e) { /* ignore */ }
     }
@@ -1174,7 +1207,7 @@
         wireEvents();
         try {
             const saved = localStorage.getItem('admin-tab');
-            if (['gallery', 'projects', 'clients', 'leads'].includes(saved)) selectTab(saved);
+            if (['gallery', 'projects', 'clients', 'leads', 'automations'].includes(saved)) selectTab(saved);
         } catch (e) { /* ignore */ }
         sb.auth.onAuthStateChange((event, session) => {
             if (event === 'PASSWORD_RECOVERY') {
