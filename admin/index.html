@@ -56,6 +56,7 @@
                 <button class="tab active" role="tab" data-tab="gallery">Gallery</button>
                 <button class="tab" role="tab" data-tab="projects">Projects</button>
                 <button class="tab" role="tab" data-tab="clients">Clients</button>
+                <button class="tab" role="tab" data-tab="leads">Enquiries <span class="tab-count" id="leads-count" hidden></span></button>
             </nav>
             <button class="btn btn-small" type="button" data-action="logout">Log out</button>
         </header>
@@ -106,6 +107,18 @@
                     <button class="btn btn-primary" type="button" id="add-client-btn">+ New client</button>
                 </div>
                 <div id="client-list" class="list"></div>
+            </section>
+
+            <!-- ENQUIRIES (from the ascotvisuals website chat) -->
+            <section id="tab-leads" class="tab-panel" hidden>
+                <div class="panel-head">
+                    <div>
+                        <h2>Enquiries</h2>
+                        <p class="muted">People who left their details in the chat on ascotphotography.uk. Newest first.</p>
+                    </div>
+                    <p class="muted" id="chat-usage"></p>
+                </div>
+                <div id="lead-list" class="list"></div>
             </section>
         </main>
     </div>
