@@ -930,6 +930,7 @@
                 </div>
             </div>`;
         }).join('');
+        document.dispatchEvent(new CustomEvent('admin:leads-rendered'));
     }
 
     function transcriptHtml(messages, visitorName) {
@@ -1015,6 +1016,7 @@
                 <select name="status">${Object.entries(LEAD_STATUS).map(([v, t]) => `<option value="${v}"${v === lead.status ? ' selected' : ''}>${t}</option>`).join('')}</select>
             </label>
             ${already ? '<p class="muted">Already in your clients.</p>' : '<button type="button" class="btn" data-lead-to-client>+ Add to clients</button>'}
+            <div class="reply-slot" data-reply-slot></div>
             ${transcript ? `<p class="section-label">The chat</p><div class="chat-transcript">${transcript}</div>` : ''}
             ${drawerFoot('Save', true)}
         `, async form => {
@@ -1023,6 +1025,8 @@
             await loadAll();
         });
         const form = $('#drawer-form');
+        // AI reply drafts (admin/replies.js) fill this in.
+        document.dispatchEvent(new CustomEvent('admin:lead-opened', { detail: { lead, slot: form.querySelector('[data-reply-slot]') } }));
         const toClient = form.querySelector('[data-lead-to-client]');
         if (toClient) toClient.addEventListener('click', async () => {
             toClient.disabled = true;
@@ -1205,6 +1209,8 @@
         }
         sb = window.supabase.createClient(window.SITE_CONFIG.supabaseUrl, window.SITE_CONFIG.supabaseAnonKey);
         wireEvents();
+        // Shared with add-on scripts such as admin/replies.js.
+        document.dispatchEvent(new CustomEvent('admin:ready', { detail: { sb, state, esc, toast, fail, check, openDrawer, closeDrawer, reload: () => loadAll() } }));
         try {
             const saved = localStorage.getItem('admin-tab');
             if (['gallery', 'projects', 'clients', 'leads', 'automations'].includes(saved)) selectTab(saved);
