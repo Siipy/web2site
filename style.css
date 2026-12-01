@@ -776,3 +776,9 @@ a { color: inherit; }
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Links to the ascotvisuals drone studio */
+.drone-studio { margin: 1.6rem 0 0; font-size: .8rem; color: rgba(255, 255, 255, .82); }
+.drone-studio a, .footer-studio a { color: var(--light, #f3f0e8); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(212, 169, 121, .7); }
+.drone-studio a:hover, .footer-studio a:hover { text-decoration-color: currentColor; }
+.footer-studio { margin: 0; }
