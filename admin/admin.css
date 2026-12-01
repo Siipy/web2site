@@ -96,7 +96,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .tab.active { background: var(--panel-2); color: var(--text); }
 @media (max-width: 560px) {
     .topbar { padding: .6rem 16px; }
-    .tabs { order: 3; width: 100%; margin: 0; }
+    .tabs { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+    .tab { padding: .5rem .7rem; white-space: nowrap; }
     .topbar .btn-small { margin-left: auto; }
 }
 
@@ -184,3 +185,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .toast { background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--ok); padding: .7rem 1rem; border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
 .toast.error { border-left-color: var(--danger); }
 .panel-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+/* Enquiries (website chat) */
+.tab-count { display: inline-block; min-width: 1.3rem; padding: 0 .35rem; margin-left: .2rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: .72rem; font-weight: 700; text-align: center; line-height: 1.3rem; }
+.tab-count[hidden] { display: none; }
+.status-pill { font-size: .72rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
+.status-pill.status-new { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.list-row.faded { opacity: .6; }
+.list-main p a { color: inherit; }
+.lead-facts { display: grid; gap: .35rem; }
+.lead-facts div { display: grid; grid-template-columns: 6rem 1fr; overflow-wrap: anywhere; }
+.lead-facts span { color: var(--muted); font-size: .88rem; }
+.lead-facts a { color: var(--accent); }
+.chat-transcript { display: flex; flex-direction: column; gap: .5rem; max-height: 22rem; overflow-y: auto; padding: .75rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); font-size: .9rem; }
+.chat-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-line span { display: block; font-size: .75rem; color: var(--muted); }
+.chat-line.them span { color: var(--accent); }
