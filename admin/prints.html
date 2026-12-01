@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Prints - Dylan Alcoy</title>
+    <link rel="icon" type="image/x-icon" href="../da.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        /* Print shop page only */
+        .back-link { color: var(--muted); text-decoration: none; font-size: .9rem; margin-right: auto; margin-left: 1rem; }
+        .back-link:hover { color: var(--text); }
+        .badge.sale { background: var(--accent); color: var(--accent-ink); }
+        .size-rows { display: flex; flex-direction: column; gap: .6rem; }
+        .size-row { display: grid; grid-template-columns: 1fr 6.5rem 2.2rem; gap: .5rem; align-items: end; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+        .size-row .url { grid-column: 1 / -1; }
+        .size-row .icon-btn { margin-bottom: .2rem; }
+        .size-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .placeholder-note { border-left: 3px solid var(--accent); padding: .5rem .75rem; background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: .85rem; color: var(--text); margin: 0; }
+        .card-body .price-line { color: var(--accent); -webkit-line-clamp: 1; }
+        .card-body .warn { color: var(--danger); }
+        .sub-head h2 { margin-top: 0; }
+    </style>
+</head>
+<body>
+    <section id="setup-view" class="center-card" hidden>
+        <h1>Almost there</h1>
+        <p>The dashboard isn't connected to its database yet. See <strong>ADMIN-SETUP.md</strong>.</p>
+    </section>
+
+    <section id="login-view" class="center-card" hidden>
+        <p class="brand">DYLAN<span> ALCOY</span><span class="dot">.</span></p>
+        <h1>Prints</h1>
+        <p class="muted">Log in on the main dashboard first, then come back here.</p>
+        <p><a class="btn btn-primary" href="./">Go to the dashboard</a></p>
+    </section>
+
+    <section id="denied-view" class="center-card" hidden>
+        <h1>No access</h1>
+        <p>You're logged in, but not as the site's admin.</p>
+        <a class="btn" href="./">Back to the dashboard</a>
+    </section>
+
+    <div id="app-view" hidden>
+        <header class="topbar">
+            <a class="brand" href="../prints.html" target="_blank" rel="noopener" title="Open the Prints page">DYLAN<span> ALCOY</span><span class="dot">.</span></a>
+            <a class="back-link" href="./">← Dashboard</a>
+            <a class="btn btn-small" href="../prints.html" target="_blank" rel="noopener">View Prints page ↗</a>
+        </header>
+
+        <main class="content">
+            <div class="panel-head">
+                <div>
+                    <h2>Prints for sale</h2>
+                    <p class="muted">These show on dylanalcoy.com/prints, in this order. Each size has its own Stripe payment link. Setup steps are in PRINT-SHOP-SETUP.md.</p>
+                </div>
+            </div>
+            <div id="shop-list" class="card-grid"></div>
+
+            <div class="panel-head sub-head">
+                <div>
+                    <h2>Your gallery photos</h2>
+                    <p class="muted">Pick a photo and click <strong>Sell as print</strong>. Only photos from your Gallery tab can be sold, so add new ones there first.</p>
+                </div>
+            </div>
+            <div id="photo-list" class="card-grid"></div>
+        </main>
+    </div>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="drawer" id="drawer" aria-hidden="true">
+        <div class="drawer-head">
+            <h2 id="drawer-title">Print</h2>
+            <button class="icon-btn" type="button" id="drawer-close" aria-label="Close">&times;</button>
+        </div>
+        <form id="drawer-form" class="stack"></form>
+    </aside>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+    <script src="../site-config.js"></script>
+    <script src="prints.js"></script>
+</body>
+</html>

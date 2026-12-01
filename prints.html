@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prints | Dylan Alcoy</title>
+    <meta name="description" content="Fine art prints of Dylan Alcoy's photographs, printed to order on archival paper and sent to your door.">
+    <link rel="canonical" href="https://dylanalcoy.com/prints">
+    <meta name="theme-color" content="#111310">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Dylan Alcoy">
+    <meta property="og:title" content="Prints | Dylan Alcoy">
+    <meta property="og:description" content="Photographs, printed to keep. Fine art prints made to order.">
+    <meta property="og:url" content="https://dylanalcoy.com/prints">
+    <meta property="og:image" content="https://lh3.googleusercontent.com/d/1xs6WkfTewC6wZVxvOPjzFCj5HpGJW_R9=w1200">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/x-icon" href="da.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="preconnect" href="https://heeucijwwrmswehrhhyi.supabase.co" crossorigin>
+    <style>
+        :root {
+            --gold: #d4a979;
+            --gold-soft: #c5a17e;
+            --dark: #111310;
+            --panel: #1a1c18;
+            --line: #343730;
+            --light: #f3f0e8;
+            --text: #deded5;
+            --muted: #a4a79e;
+            --faint: #6f7269;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            min-height: 100vh; display: flex; flex-direction: column;
+            background: var(--dark); color: var(--text);
+            font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased;
+        }
+        a { color: inherit; }
+        button { font: inherit; }
+        :focus-visible { outline: 2px solid #e4b989; outline-offset: 4px; }
+        [hidden] { display: none !important; }
+
+        .top {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+            padding: 1.6rem 6%; border-bottom: 1px solid rgba(255, 255, 255, .08);
+        }
+        .logo { color: var(--light); font-size: .9rem; letter-spacing: .06em; font-weight: 800; text-decoration: none; }
+        .logo span { font-weight: 400; }
+        .logo .dot { color: var(--gold); font-weight: 800; }
+        .top-links { display: flex; align-items: center; gap: 1.4rem; }
+        .top-links a, .lang { color: #c6c7c0; font-size: .75rem; text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
+        .top-links a:hover, .lang:hover { color: #fff; }
+        .lang { border: 1px solid #55574e; padding: .4rem .65rem; letter-spacing: .06em; }
+
+        main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 6rem 6% 6rem; }
+        .eyebrow {
+            display: flex; align-items: center; gap: .65rem; margin: 0;
+            color: var(--gold-soft); text-transform: uppercase;
+            font-size: .65rem; font-weight: 700; letter-spacing: .18em;
+        }
+        .eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+        h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; color: var(--light); letter-spacing: -.04em; line-height: 1; }
+        h1 { font-size: clamp(3rem, 7vw, 5.6rem); margin: 1.4rem 0 1.4rem; max-width: 12ch; }
+        h1 em { color: #cba27b; }
+        .intro-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem 4rem; flex-wrap: wrap; }
+        .intro { max-width: 460px; margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.8; }
+        .facts { display: flex; gap: 1rem 2.2rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+        .facts li { color: var(--faint); font-size: .65rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .facts li span { display: block; color: var(--light); font-family: Georgia, 'Times New Roman', serif; font-size: 1rem; letter-spacing: 0; text-transform: none; font-weight: 400; margin-top: .35rem; }
+
+        /* Grid: photos keep their own shape */
+        .shop { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--line); }
+        .grid { columns: 3 320px; column-gap: 2.2rem; }
+        .print { break-inside: avoid; margin: 0 0 3rem; }
+        .print button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+        .print .frame { background: var(--panel); overflow: hidden; }
+        .print img { display: block; width: 100%; height: auto; transition: transform .6s ease, opacity .4s ease; }
+        .print button:hover img { transform: scale(1.025); }
+        .print .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1rem; }
+        .print h2 { font-size: 1.35rem; letter-spacing: -.02em; margin: 0; line-height: 1.2; }
+        .print .from { color: var(--gold); font-size: .8rem; white-space: nowrap; }
+        .print .ed { margin: .35rem 0 0; color: var(--faint); font-size: .65rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+
+        .state { max-width: 520px; padding-left: 1rem; border-left: 2px solid var(--gold); color: var(--text); font-size: .95rem; line-height: 1.7; margin: 0; }
+        .state a { color: var(--gold); }
+
+        /* How it works */
+        .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 3rem; padding-top: 3rem; border-top: 1px solid var(--line); }
+        .how div { counter-increment: how; }
+        .how h3 { margin: 0 0 .5rem; color: var(--light); font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 1.15rem; }
+        .how h3::before { content: '0' counter(how); display: block; color: var(--gold); font-family: Arial, sans-serif; font-size: .65rem; font-weight: 700; letter-spacing: .18em; margin-bottom: .8rem; }
+        .how p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.7; }
+        .how a { color: var(--gold); }
+
+        /* Detail */
+        .detail { position: fixed; inset: 0; z-index: 50; background: #0c0d0b; overflow-y: auto; }
+        .detail-inner { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); }
+        .detail-photo { display: flex; align-items: center; justify-content: center; padding: 4rem 3rem; }
+        .detail-photo img { max-width: 100%; max-height: calc(100vh - 8rem); object-fit: contain; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+        .detail-info { padding: 5rem 3rem 3rem; border-left: 1px solid var(--line); background: var(--dark); display: flex; flex-direction: column; }
+        .detail-info h2 { font-size: clamp(2rem, 3.6vw, 3rem); margin: 1.1rem 0 1rem; }
+        .story { color: var(--muted); font-size: .92rem; line-height: 1.8; margin: 0 0 2rem; white-space: pre-line; }
+        .close { position: absolute; top: 1.2rem; right: 1.2rem; z-index: 2; padding: .55rem .9rem; border: 1px solid #55574e; background: var(--dark); color: var(--light); font-size: .75rem; font-weight: 700; cursor: pointer; }
+        .close:hover { background: #e9e5da; color: #151712; }
+        fieldset { border: 0; margin: 0; padding: 0; }
+        legend { padding: 0; margin-bottom: .8rem; color: var(--faint); font-size: .65rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .size { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); margin-top: -1px; cursor: pointer; color: var(--text); font-size: .9rem; }
+        .size:has(input:checked) { border-color: var(--gold); position: relative; background: rgba(212, 169, 121, .06); }
+        .size:has(input:focus-visible) { outline: 2px solid #e4b989; outline-offset: 2px; }
+        .size input { position: absolute; opacity: 0; pointer-events: none; }
+        .size .price { color: var(--light); font-family: Georgia, 'Times New Roman', serif; font-size: 1.05rem; }
+        .size.soon { cursor: default; color: var(--faint); }
+        .size.soon .price { color: var(--faint); font-family: Arial, sans-serif; font-size: .72rem; letter-spacing: .06em; }
+        .buy { display: flex; justify-content: center; gap: .8rem; margin-top: 1.6rem; padding: 1.1rem 1.3rem; background: var(--gold); color: #171814; text-decoration: none; font-size: .85rem; font-weight: 700; }
+        .buy:hover { background: #e4b989; }
+        .buy[aria-disabled="true"] { background: var(--panel); color: var(--faint); pointer-events: none; }
+        .small { margin: 1rem 0 0; color: var(--faint); font-size: .78rem; line-height: 1.6; }
+        .small a { color: var(--muted); }
+        .ask { margin-top: auto; padding-top: 2.5rem; color: var(--muted); font-size: .85rem; }
+        .ask a { color: var(--gold); }
+
+        .foot {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+            margin-top: auto; padding: 2rem 6%; border-top: 1px solid var(--line); color: var(--muted); font-size: .7rem;
+        }
+        .foot a { text-decoration: none; }
+        .foot a:hover { color: var(--light); }
+
+        @media (max-width: 860px) {
+            .detail-inner { grid-template-columns: 1fr; }
+            .detail-photo { padding: 4.5rem 16px 1.5rem; }
+            .detail-photo img { max-height: 62vh; }
+            .detail-info { border-left: 0; border-top: 1px solid var(--line); padding: 2rem 16px 3rem; }
+            .how { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .top { padding: 1.1rem 16px; }
+            .top-links { gap: 1rem; }
+            .top-links .hide-sm { display: none; }
+            main { padding: 3.5rem 16px 4rem; }
+            .shop { margin-top: 3rem; }
+            .foot { padding: 2rem 16px; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .print { animation: rise .6s ease both; }
+            @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <a class="logo" href="/">DYLAN<span> ALCOY</span><span class="dot">.</span></a>
+        <div class="top-links">
+            <a class="hide-sm" href="/#gallery" data-t="nav.work">Work</a>
+            <a href="/#contact" data-t="nav.contact">Contact</a>
+            <button class="lang" id="langToggle" type="button" aria-label="Switch language">EN / FR</button>
+        </div>
+    </header>
+
+    <main>
+        <p class="eyebrow" data-t="eyebrow">Print shop</p>
+        <h1 id="heroTitle">Photographs, <em>printed to keep.</em></h1>
+        <div class="intro-row">
+            <p class="intro" data-t="intro">A small selection of my photographs, each printed to order on archival fine art paper and sent straight to you.</p>
+            <ul class="facts">
+                <li><span data-t="fact1">Made to order</span></li>
+                <li><span data-t="fact2">Archival fine art paper</span></li>
+                <li><span data-t="fact3">Secure checkout by Stripe</span></li>
+            </ul>
+        </div>
+
+        <section class="shop" aria-label="Prints">
+            <p class="state" id="shopState" role="status" data-t="loading">Loading the prints…</p>
+            <div class="grid" id="grid"></div>
+
+            <div class="how">
+                <div><h3 data-t="how1.t">Choose a print</h3><p data-t="how1.p">Pick a photograph and the size that suits your wall.</p></div>
+                <div><h3 data-t="how2.t">Check out with Stripe</h3><p data-t="how2.p">Pay securely and add your delivery address. You'll get a receipt by email straight away.</p></div>
+                <div><h3 data-t="how3.t">Printed for you</h3><p data-t="how3.p">Your print is made to order and posted to you, and I'll send tracking once it ships.</p></div>
+            </div>
+        </section>
+    </main>
+
+    <div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+        <button class="close" type="button" id="detailClose" data-t="close">Close</button>
+        <div class="detail-inner">
+            <div class="detail-photo"><img id="detailImg" alt=""></div>
+            <div class="detail-info">
+                <p class="eyebrow" id="detailEdition"></p>
+                <h2 id="detailTitle"></h2>
+                <p class="story" id="detailStory"></p>
+                <fieldset>
+                    <legend data-t="size">Size</legend>
+                    <div id="detailSizes"></div>
+                </fieldset>
+                <a class="buy" id="detailBuy" href="#" rel="noopener"><span data-t="buy">Buy this print</span> <span aria-hidden="true">↗</span></a>
+                <p class="small" data-t="secure">Secure payment by Stripe. You'll add your delivery address at checkout.</p>
+                <p class="ask"><span data-t="ask">Framing, another size, or a photo you can't see here?</span> <a href="/#contact" data-t="askLink">Ask me</a></p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="foot">
+        <a class="logo" href="/">DYLAN<span> ALCOY</span><span class="dot">.</span></a>
+        <p><span data-t="footer">Questions about a print?</span> <a href="/#contact" data-t="footerLink">Get in touch</a></p>
+    </footer>
+
+    <script src="site-config.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        const T = {
+            en: {
+                'nav.work': 'Work', 'nav.contact': 'Contact',
+                eyebrow: 'Print shop',
+                title: 'Photographs, <em>printed to keep.</em>',
+                intro: 'A small selection of my photographs, each printed to order on archival fine art paper and sent straight to you.',
+                fact1: 'Made to order', fact2: 'Archival fine art paper', fact3: 'Secure checkout by Stripe',
+                loading: 'Loading the prints…',
+                empty: 'The first prints are on their way. If there\'s a photo of mine you\'d like on your wall, <a href="/#contact">ask me</a>.',
+                error: 'The prints couldn\'t load just now. Please refresh, or <a href="/#contact">ask me</a> about a print.',
+                'how1.t': 'Choose a print', 'how1.p': 'Pick a photograph and the size that suits your wall.',
+                'how2.t': 'Check out with Stripe', 'how2.p': 'Pay securely and add your delivery address. You\'ll get a receipt by email straight away.',
+                'how3.t': 'Printed for you', 'how3.p': 'Your print is made to order and posted to you, and I\'ll send tracking once it ships.',
+                close: 'Close', size: 'Size', buy: 'Buy this print',
+                secure: 'Secure payment by Stripe. You\'ll add your delivery address at checkout.',
+                ask: 'Framing, another size, or a photo you can\'t see here?', askLink: 'Ask me',
+                footer: 'Questions about a print?', footerLink: 'Get in touch',
+                open: 'Open edition', limited: n => `Limited edition of ${n}`,
+                from: p => `from ${p}`, soon: 'Coming soon', unavailable: 'Not available yet', view: t => `View ${t}`
+            },
+            fr: {
+                'nav.work': 'Projets', 'nav.contact': 'Contact',
+                eyebrow: 'Tirages',
+                title: 'Des photographies, <em>tirées pour durer.</em>',
+                intro: 'Une petite sélection de mes photographies, chacune imprimée à la commande sur papier beaux-arts d\'archive et livrée chez vous.',
+                fact1: 'Imprimé à la commande', fact2: 'Papier beaux-arts d\'archive', fact3: 'Paiement sécurisé par Stripe',
+                loading: 'Chargement des tirages…',
+                empty: 'Les premiers tirages arrivent bientôt. Une de mes photos vous plaît pour votre mur ? <a href="/#contact">Demandez-moi</a>.',
+                error: 'Les tirages n\'ont pas pu se charger. Actualisez la page, ou <a href="/#contact">écrivez-moi</a> pour un tirage.',
+                'how1.t': 'Choisissez un tirage', 'how1.p': 'Choisissez une photographie et le format qui convient à votre mur.',
+                'how2.t': 'Payez avec Stripe', 'how2.p': 'Payez en toute sécurité et indiquez votre adresse de livraison. Vous recevez un reçu par email immédiatement.',
+                'how3.t': 'Imprimé pour vous', 'how3.p': 'Votre tirage est imprimé à la commande puis expédié, et je vous envoie le suivi dès son envoi.',
+                close: 'Fermer', size: 'Format', buy: 'Acheter ce tirage',
+                secure: 'Paiement sécurisé par Stripe. Vous indiquerez votre adresse de livraison lors du paiement.',
+                ask: 'Un encadrement, un autre format, ou une photo absente d\'ici ?', askLink: 'Demandez-moi',
+                footer: 'Une question sur un tirage ?', footerLink: 'Contactez-moi',
+                open: 'Édition ouverte', limited: n => `Édition limitée à ${n} exemplaires`,
+                from: p => `à partir de ${p}`, soon: 'Bientôt disponible', unavailable: 'Pas encore disponible', view: t => `Voir ${t}`
+            }
+        };
+        const $ = id => document.getElementById(id);
+        let lang = 'en';
+        try { lang = localStorage.getItem('language') === 'fr' ? 'fr' : 'en'; } catch (e) { /* ignore */ }
+        let prints = [];
+        let shopState = 'loading';
+        let open = null;
+        let lastFocus = null;
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function safeUrl(v) { return /^https:\/\/\S+$/i.test(v || '') ? v : ''; }
+        function title(p) { return (lang === 'fr' && p.titleFr) || p.title || ''; }
+        function story(p) { return (lang === 'fr' && p.storyFr) || p.story || ''; }
+        function edition(p) { return p.editionSize ? T[lang].limited(p.editionSize) : T[lang].open; }
+        function sizes(p) { return Array.isArray(p.sizes) ? p.sizes.filter(s => s && s.label) : []; }
+        function fromPrice(p) {
+            const first = sizes(p).find(s => s.url && s.price);
+            return first ? T[lang].from(first.price) : '';
+        }
+
+        function applyLang() {
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-t]').forEach(el => {
+                const v = T[lang][el.dataset.t];
+                if (typeof v === 'string') el.textContent = v;
+            });
+            $('heroTitle').innerHTML = T[lang].title;
+            renderState();
+            renderGrid();
+            if (open) renderDetail(open, true);
+        }
+
+        function renderState() {
+            const box = $('shopState');
+            box.hidden = shopState === 'ready';
+            box.innerHTML = T[lang][shopState] || '';
+        }
+
+        function renderGrid() {
+            $('grid').innerHTML = prints.map(p => `
+                <article class="print">
+                    <button type="button" data-open="${esc(p.id)}" aria-label="${esc(T[lang].view(title(p)))}">
+                        <div class="frame"><img src="${esc(safeUrl(p.thumb) || safeUrl(p.src))}" alt="${esc(title(p))}" loading="lazy" decoding="async"></div>
+                        <div class="meta"><h2>${esc(title(p))}</h2><span class="from">${esc(fromPrice(p))}</span></div>
+                        <p class="ed">${esc(edition(p))}</p>
+                    </button>
+                </article>`).join('');
+        }
+
+        function renderDetail(p, keepChoice) {
+            const prev = keepChoice ? (document.querySelector('input[name=size]:checked') || {}).value : null;
+            $('detailImg').src = safeUrl(p.src) || safeUrl(p.thumb);
+            $('detailImg').alt = title(p);
+            $('detailEdition').textContent = edition(p);
+            $('detailTitle').textContent = title(p);
+            $('detailStory').textContent = story(p);
+            $('detailStory').hidden = !story(p);
+            const list = sizes(p);
+            const firstBuyable = list.findIndex(s => safeUrl(s.url));
+            $('detailSizes').innerHTML = list.map((s, i) => {
+                const ok = Boolean(safeUrl(s.url));
+                const checked = prev != null ? String(i) === prev : i === firstBuyable;
+                return `<label class="size${ok ? '' : ' soon'}">
+                    <input type="radio" name="size" value="${i}" ${ok ? '' : 'disabled'} ${checked && ok ? 'checked' : ''}>
+                    <span>${esc(s.label)}</span>
+                    <span class="price">${ok ? esc(s.price || '') : esc(T[lang].soon)}</span>
+                </label>`;
+            }).join('');
+            updateBuy();
+        }
+
+        function updateBuy() {
+            const chosen = document.querySelector('input[name=size]:checked');
+            const s = chosen && open ? sizes(open)[Number(chosen.value)] : null;
+            const url = s ? safeUrl(s.url) : '';
+            const buy = $('detailBuy');
+            buy.href = url || '#';
+            buy.setAttribute('aria-disabled', url ? 'false' : 'true');
+            buy.querySelector('[data-t]').textContent = url ? T[lang].buy : T[lang].unavailable;
+        }
+
+        function openPrint(id, fromHash) {
+            const p = prints.find(x => x.id === id);
+            if (!p) return;
+            open = p;
+            lastFocus = document.activeElement;
+            renderDetail(p);
+            $('detail').hidden = false;
+            $('detail').scrollTop = 0;
+            document.body.style.overflow = 'hidden';
+            if (!fromHash) history.replaceState(null, '', `#print-${id}`);
+            $('detailClose').focus();
+        }
+        function closePrint() {
+            open = null;
+            $('detail').hidden = true;
+            document.body.style.overflow = '';
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            if (lastFocus) lastFocus.focus();
+        }
+
+        $('grid').addEventListener('click', e => {
+            const b = e.target.closest('[data-open]');
+            if (b) openPrint(b.dataset.open);
+        });
+        $('detailSizes').addEventListener('change', updateBuy);
+        $('detailClose').addEventListener('click', closePrint);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) closePrint(); });
+        $('langToggle').addEventListener('click', () => {
+            lang = lang === 'en' ? 'fr' : 'en';
+            try { localStorage.setItem('language', lang); } catch (e) { /* ignore */ }
+            applyLang();
+        });
+
+        async function load() {
+            try {
+                if (!window.siteDb || !window.siteDb.enabled()) throw new Error('no database');
+                const data = await window.siteDb.request('rpc/get_prints', { method: 'POST', body: '{}' });
+                prints = Array.isArray(data) ? data.filter(p => safeUrl(p.src) || safeUrl(p.thumb)) : [];
+                shopState = prints.length ? 'ready' : 'empty';
+            } catch (err) {
+                console.warn('Prints could not load', err);
+                // Before update 6 is run the function doesn't exist yet: show the friendly empty message.
+                shopState = /\(404\)/.test(String(err && err.message)) ? 'empty' : 'error';
+            }
+            renderState();
+            renderGrid();
+            const m = window.location.hash.match(/^#print-(.+)$/);
+            if (m) openPrint(decodeURIComponent(m[1]), true);
+        }
+
+        applyLang();
+        load();
+    })();
+    </script>
+</body>
+</html>
