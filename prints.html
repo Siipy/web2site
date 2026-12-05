@@ -148,6 +148,7 @@
             @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
         }
     </style>
+    <script src="/analytics.js" defer></script>
 </head>
 <body>
     <header class="top">
@@ -195,7 +196,7 @@
                     <legend data-t="size">Size</legend>
                     <div id="detailSizes"></div>
                 </fieldset>
-                <a class="buy" id="detailBuy" href="#" rel="noopener"><span data-t="buy">Buy this print</span> <span aria-hidden="true">↗</span></a>
+                <a class="buy" id="detailBuy" href="#" rel="noopener" data-track="Print checkout" data-track-goal><span data-t="buy">Buy this print</span> <span aria-hidden="true">↗</span></a>
                 <p class="small" data-t="secure">Secure payment by Stripe. You'll add your delivery address at checkout.</p>
                 <p class="ask"><span data-t="ask">Framing, another size, or a photo you can't see here?</span> <a href="/#contact" data-t="askLink">Ask me</a></p>
             </div>
@@ -330,6 +331,8 @@
             const buy = $('detailBuy');
             buy.href = url || '#';
             buy.setAttribute('aria-disabled', url ? 'false' : 'true');
+            buy.dataset.trackPrint = open ? open.title || open.id : '';
+            buy.dataset.trackSize = s ? s.label || '' : '';
             buy.querySelector('[data-t]').textContent = url ? T[lang].buy : T[lang].unavailable;
         }
 
@@ -339,6 +342,7 @@
             open = p;
             lastFocus = document.activeElement;
             renderDetail(p);
+            if (window.track) window.track('Print viewed', { print: p.title || p.id });
             $('detail').hidden = false;
             $('detail').scrollTop = 0;
             document.body.style.overflow = 'hidden';
