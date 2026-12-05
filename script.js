@@ -592,6 +592,7 @@ function initContactForm() {
             if (!sent) sent = await saved;
 
             if (sent) {
+                if (window.track) window.track('Enquiry sent', { form: 'contact' }, true);
                 document.querySelector('#contact-status').textContent = currentLanguage === 'fr' ? 'Message envoyé !' : 'Message sent!';
                 submitBtn.innerHTML = '<i class="fas fa-check"></i> Message Sent!';
                 setTimeout(() => {
