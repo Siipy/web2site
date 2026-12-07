@@ -106,7 +106,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 The **Automations** tab in the dashboard runs three things by itself every morning at about 7am. Each one has its own on/off switch, and they all start off.
 
 - **Unpaid invoice reminders.** When a project has a payment link and isn't ticked **Paid**, the client gets their link again 3, 7 and 14 days after you added it. Changing the link starts the count again.
-- **Review requests.** A few days after a project is finished (every step done) and paid, the client gets your Google review link, once. The link is already set to your Google review page (https://g.page/r/CZLmRzFSNue3ECE/review) and can be changed in the Automations tab.
+- **Review requests.** A few days after a project is finished (every step done) and paid, the client gets your Google review link, once. Update 10 sets the link to your Google review page (https://g.page/r/CZLmRzFSNue3ECE/review). You can change it in the Automations tab.
 - **Weather and airspace alerts (to you).** 48 hours before a shoot, you get the wind, gusts and chance of rain for that postcode, plus the coordinates and links for your airspace check. Fill in **Shoot date** and **Postcode or place** on the project.
 
 Each project also has an **Automatic emails to this client** tick box, if you ever want to leave a client out.
