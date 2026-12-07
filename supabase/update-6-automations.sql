@@ -63,7 +63,7 @@ create table if not exists public.automation_settings (
   invoice_reminders_on  boolean not null default false,
   review_requests_on    boolean not null default false,
   weather_alerts_on     boolean not null default false,
-  google_review_url     text,                          -- fill in once your Google Business Profile is live
+  google_review_url     text default 'https://g.page/r/CZLmRzFSNue3ECE/review', -- the Google review page clients are sent to
   review_delay_days     integer not null default 3,
   alert_email           text default 'dylan@alcoy.co.uk', -- weather alerts go here; also the reply-to on client emails
   wind_limit_mph        numeric not null default 20,
