@@ -10,7 +10,7 @@
 //   OPENAI_API_KEY  required for drafts (already there for the website chat)
 //   RESEND_API_KEY  required for sending emails
 //   EMAIL_FROM      required for sending, e.g.  Dylan Alcoy <dylan@alcoy.co.uk>  (domain verified in Resend)
-//   OPENAI_MODEL    optional, default gpt-4o-mini
+//   OPENAI_MODEL    optional, default gpt-5.4-nano
 //
 // Calls (POST JSON):
 //   {action:'auto', lead_id}                  from the database trigger when an enquiry lands
@@ -20,7 +20,7 @@
 //   {action:'test'}                           from the dashboard: email yourself a test
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') ?? '';
-const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini';
+const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-5.4-nano';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -277,8 +277,8 @@ How to write:
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL,
-      temperature: 0.4,
-      max_tokens: 700,
+      max_completion_tokens: 2000, // includes reasoning tokens
+      reasoning_effort: 'low',
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: DRAFT_SCHEMA },
     }),

@@ -180,7 +180,7 @@ Clients who reply reach **dylan@alcoy.co.uk**. You can change that under **Price
 
 ### Cost and limits
 
-- Each draft costs about a tenth of a penny on `gpt-4o-mini`, so about $9 of credit covers several thousand drafts.
+- Each draft costs about a tenth of a penny on `gpt-5.4-nano`, so about $9 of credit covers several thousand drafts.
 - At most **30 drafts a day** (change it under "Most AI drafts a day"), at most **20 holding emails a day**, one holding email per person per day, and at most **80 emails a day** in total to stay inside Resend's free plan.
 
 ---
