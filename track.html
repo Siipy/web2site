@@ -198,7 +198,7 @@
 
         <form class="lookup" id="lookupForm">
             <label for="trackingInput">Your code</label>
-            <input id="trackingInput" type="text" placeholder="Your code, e.g. JANE01" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <input id="trackingInput" type="text" placeholder="Your code, e.g. ABC123" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
             <button id="trackBtn" type="submit">Check progress</button>
         </form>
         <p class="hint">It's on your invoice, or in the message I sent you.</p>
@@ -459,7 +459,7 @@
             lookUp($('trackingInput').value);
         });
 
-        // Links like track.html?code=JANE01 open the project straight away.
+        // Links like track.html?code=ABC123 open the project straight away.
         const linkCode = new URLSearchParams(window.location.search).get('code');
         if (linkCode) lookUp(linkCode);
         else $('trackingInput').focus();
