@@ -66,6 +66,13 @@ function cors(origin: string | null) {
 function json(body: unknown, status: number, headers: Record<string, string>) {
   return new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 }
+// GPT-5 models love em dashes, which read as machine-written. Swap them for commas.
+const NO_DASHES = '\n\nNever use em dashes or en dashes; use commas, full stops or brackets instead.';
+export function noDashes(s: string): string {
+  return s.replace(/\s*\u2014\s*/g, ', ').replace(/\s+\u2013\s+/g, ', ').replace(/,\s*([.,!?;:)])/g, '$1').replace(/(^|\n), /g, '$1');
+}
+const parseNoDashes = (text: string) => JSON.parse(text, (_k, v) => (typeof v === 'string' ? noDashes(v) : v));
+
 async function db(path: string, method = 'GET', body?: unknown, prefer = 'return=representation') {
   const headers: Record<string, string> = { apikey: SERVICE_KEY, 'Content-Type': 'application/json', Prefer: prefer };
   if (SERVICE_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SERVICE_KEY}`;
@@ -279,12 +286,12 @@ How to write:
       model: MODEL,
       max_completion_tokens: 2000, // includes reasoning tokens
       reasoning_effort: 'low',
-      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      messages: [{ role: 'system', content: system + NO_DASHES }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: DRAFT_SCHEMA },
     }),
   });
   if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const out = JSON.parse((await res.json()).choices[0].message.content);
+  const out = parseNoDashes((await res.json()).choices[0].message.content);
 
   const quote = buildQuote(out.quote_items, prices);
   const parts = [`Hi ${firstName(lead.name)},`, String(out.opening).trim()];
