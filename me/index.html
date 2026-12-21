@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dylan Alcoy</title>
+<meta name="description" content="Dylan Alcoy. Ascot, by way of Bangkok.">
+<!-- Hidden from search until the placeholders are filled in. Delete this line then. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="/da.ico">
+<script src="/analytics.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #111310;
+    --fg: #F2EEE6;
+    --dim: #9a968d;
+    --line: rgba(242, 238, 230, .1);
+    --font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'Geist Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 var(--font); -webkit-font-smoothing: antialiased; transition: background-color .6s linear; }
+a { color: var(--fg); text-decoration-color: rgba(242,238,230,.35); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--fg); }
+p { margin: 0 0 1em; }
+.mono { font-family: var(--mono); font-size: 12px; letter-spacing: .02em; }
+.dim { color: var(--dim); }
+.ph { color: #d9a441; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; display: grid; grid-template-columns: 220px 1fr; gap: 72px; }
+
+/* ---------- sidebar ---------- */
+aside { position: sticky; top: 0; align-self: start; height: 100vh; padding: 56px 0 36px; display: flex; flex-direction: column; }
+.name { font-weight: 600; margin: 0 0 2px; }
+.sub, .where { color: var(--dim); margin: 0 0 2px; font-size: 15px; }
+nav { margin-top: 36px; display: flex; flex-direction: column; gap: 4px; }
+nav a { text-decoration: none; color: var(--dim); font-size: 15px; display: flex; align-items: center; gap: 10px; }
+nav a::before { content: ""; width: 0; height: 1px; background: var(--fg); transition: width .3s; }
+nav a:hover, nav a.on { color: var(--fg); }
+nav a.on::before { width: 14px; }
+.side-foot { margin-top: auto; }
+.clocks { line-height: 1.8; color: var(--dim); }
+.clocks b { color: var(--fg); font-weight: 400; display: inline-block; width: 46px; }
+.gauge { margin-top: 18px; color: var(--dim); opacity: 0; transition: opacity .5s; }
+.gauge.show { opacity: 1; }
+.gauge b { color: #7fd1e0; font-weight: 400; font-size: 22px; display: block; line-height: 1.2; }
+
+/* ---------- main ---------- */
+main { padding: 56px 0 140px; min-width: 0; }
+.col { max-width: 640px; }
+section { padding-top: 110px; scroll-margin-top: 30px; }
+.label { display: flex; align-items: baseline; gap: 14px; margin: 0 0 26px; }
+.label h2 { margin: 0; font-size: 34px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+.label span { color: var(--dim); font-family: var(--mono); font-size: 12px; }
+
+/* intro */
+.hello { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.25; letter-spacing: -.02em; font-weight: 400; margin: 0 0 22px; max-width: 760px; }
+.hello .dim { color: var(--dim); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; }
+.facts li { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 14px; color: #d8d4cb; }
+
+/* route line Bangkok -> Ascot */
+.route { margin-top: 44px; max-width: 760px; }
+.route svg { width: 100%; height: auto; overflow: visible; }
+.route .path { fill: none; stroke: rgba(242,238,230,.55); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.route .trace { fill: none; stroke: var(--fg); stroke-width: 1.4; stroke-dasharray: 1000; stroke-dashoffset: 1000; transition: stroke-dashoffset 2.4s cubic-bezier(.5,0,.2,1); }
+.route.in .trace { stroke-dashoffset: 0; }
+.route text { fill: var(--dim); font: 12px var(--mono); }
+.route .city { fill: var(--fg); }
+
+/* photo slots: swap the div for an <img> when you have the photo */
+.slot { position: relative; background: #191b17; border-radius: 6px; overflow: hidden; display: flex; align-items: flex-end; padding: 14px; color: var(--dim); font: 12px var(--mono); }
+.slot::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.035), transparent 60%); }
+.slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.slot.hero { aspect-ratio: 21 / 9; }
+.grid3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+.grid3 .slot { aspect-ratio: 4 / 5; }
+.grid3 .slot:first-child { aspect-ratio: auto; grid-row: span 1; }
+
+/* rows */
+.rows { margin-top: 30px; }
+.row { display: grid; grid-template-columns: 170px 1fr; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); }
+.row:last-child { border-bottom: 1px solid var(--line); }
+.row h3 { margin: 0; font-size: 17px; font-weight: 500; }
+.row p:last-child { margin-bottom: 0; }
+.row .meta { color: var(--dim); font-size: 15px; }
+
+/* diving: the page gets deeper as you scroll through it */
+#diving .stat { display: flex; gap: 40px; margin: 34px 0 6px; flex-wrap: wrap; }
+#diving .stat div { min-width: 120px; }
+#diving .stat b { display: block; font-size: 44px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+#diving .stat span { color: var(--dim); font-size: 14px; }
+
+/* camera strip */
+.strip { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 220px 220px; gap: 10px; }
+.strip .slot:first-child { grid-row: span 2; }
+
+/* recent projects: compact cards */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card { display: block; text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 18px; transition: border-color .3s, transform .3s; }
+.card:hover { border-color: rgba(242,238,230,.4); transform: translateY(-2px); }
+.card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 500; display: flex; justify-content: space-between; }
+.card p { margin: 0; color: #cfcbc2; font-size: 15px; line-height: 1.55; }
+.card .url { display: block; margin-top: 14px; color: var(--dim); }
+
+/* other: one line */
+.others { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.others li { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 15px; }
+.others li span { color: var(--dim); }
+
+/* contact */
+.contact-big { font-size: clamp(28px, 3.2vw, 40px); letter-spacing: -.02em; line-height: 1.3; }
+.contact-big a { display: block; width: fit-content; }
+.biz { margin-top: 30px; color: var(--dim); }
+
+footer { color: var(--dim); font-size: 14px; padding-top: 90px; }
+
+/* gentle fade in, once */
+.fade { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s ease; }
+.fade.in { opacity: 1; transform: none; }
+
+@media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; gap: 0; }
+    aside { position: static; height: auto; padding-bottom: 0; }
+    nav { flex-direction: row; flex-wrap: wrap; gap: 2px 14px; }
+    nav a::before { display: none; }
+    .side-foot { margin-top: 22px; }
+    .gauge { display: none; }
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    .cards { grid-template-columns: 1fr; }
+    .strip { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 160px; }
+    .strip .slot:first-child { grid-column: span 2; grid-row: auto; }
+    .strip .slot:last-child { display: none; }
+    section { padding-top: 80px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<aside>
+    <p class="name"><a href="/" style="text-decoration:none">Dylan Alcoy</a></p>
+    <p class="sub">[AGE_AND_SCHOOL_LINE]</p>
+    <p class="where">Ascot, by way of Bangkok</p>
+    <nav>
+        <a href="#about">About</a>
+        <a href="#diving">Diving</a>
+        <a href="#camera">Camera</a>
+        <a href="#done">Things I've done</a>
+        <a href="#music">Music</a>
+        <a href="#building">Building things</a>
+        <a href="#recent">Recent projects</a>
+        <a href="#contact">Contact</a>
+    </nav>
+    <div class="side-foot">
+        <div class="clocks mono"><div><b id="t-ascot">--:--</b>Ascot</div><div><b id="t-bkk">--:--</b>Bangkok</div></div>
+        <div class="gauge mono" id="gauge"><b id="depth">0 m</b>depth</div>
+    </div>
+</aside>
+
+<main>
+
+<!-- ABOUT -->
+<section id="about" style="padding-top:0">
+    <p class="hello fade">I'm Dylan. I grew up in Bangkok and moved to Ascot in September 2024. <span class="dim">I dive, take photos and film, fly drones, play saxophone and build things.</span></p>
+    <ul class="facts fade">
+        <li>English</li><li>Thai</li><li>French</li><li>Spanish, conversational</li><li>German, a bit</li>
+    </ul>
+    <div class="route fade" id="route" aria-hidden="true">
+        <svg viewBox="0 0 760 120">
+            <path class="path" d="M 700 92 C 560 10, 260 0, 60 40"/>
+            <path class="trace" d="M 700 92 C 560 10, 260 0, 60 40"/>
+            <circle class="city" cx="700" cy="92" r="4"/><circle class="city" cx="60" cy="40" r="4"/>
+            <text x="700" y="114" text-anchor="middle">Bangkok · 13.8° N</text>
+            <text x="60" y="66" text-anchor="middle">Ascot · 51.4° N</text>
+            <text x="380" y="58" text-anchor="middle">9,500 km · September 2024</text>
+        </svg>
+    </div>
+</section>
+
+<!-- DIVING -->
+<section id="diving">
+    <div class="label"><h2>Diving</h2><span>Explorer 30</span></div>
+    <div class="slot hero fade">photo: you underwater, or a reef structure going down</div>
+    <div class="col">
+        <div class="stat fade">
+            <div><b>20 m+</b><span>where we placed the reef structures</span></div>
+            <div><b>3</b><span>partner organisations</span></div>
+        </div>
+        <div class="rows">
+            <div class="row fade"><h3>Reef restoration</h3><div><p>Worked on a coral reef restoration project with Thai Ocean Academy, ATMEC and DEEP. We designed reef structures and placed them below 20 m.</p></div></div>
+            <div class="row fade"><h3>Certification</h3><div><p>Explorer 30 deep diver. <span class="ph mono">[check exact certificate name and agency]</span></p></div></div>
+        </div>
+    </div>
+    <div class="grid3 fade" style="margin-top:22px">
+        <div class="slot">photo: on the boat</div><div class="slot">photo: the structure</div><div class="slot">photo: coral</div>
+    </div>
+</section>
+
+<!-- CAMERA -->
+<section id="camera">
+    <div class="label"><h2>Camera</h2><span>photo · video · aerial</span></div>
+    <div class="col"><p class="fade">Photos, video and aerial work, on a Canon R7 and drones. I also write and shoot for local publications, including [SCHOOL_PAPER_PLACEHOLDER].</p></div>
+    <div class="strip fade">
+        <div class="slot">photo: your best shot</div>
+        <div class="slot">photo</div><div class="slot">photo</div>
+        <div class="slot">photo</div><div class="slot">photo</div>
+    </div>
+    <p class="meta dim fade" style="margin-top:16px">More on <a href="https://www.instagram.com/dylanalcoy/">Instagram</a>. Paid shoots go through <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
+</section>
+
+<!-- THINGS I'VE DONE -->
+<section id="done">
+    <div class="label"><h2>Things I've done</h2></div>
+    <div class="col rows">
+        <div class="row fade"><h3>Climate</h3><div><p>Spoke at UN Asia Pacific Climate Week in Bangkok. Helped organise climate strikes in Thailand, and met Thai ministers as part of that.</p><p class="meta">Covered by Greenpeace Thailand and the Seub Nakhasathien Foundation. <span class="ph mono">[add links]</span></p></div></div>
+        <div class="row fade"><h3>Scarab Cosmetics</h3><div><p>Ran a small eco-friendly cosmetics business in Bangkok.</p></div></div>
+        <div class="row fade"><h3>Teaching</h3><div><p>Volunteer French teaching assistant.</p></div></div>
+    </div>
+</section>
+
+<!-- MUSIC -->
+<section id="music">
+    <div class="label"><h2>Music</h2><span>9+ years</span></div>
+    <div class="col rows">
+        <div class="row fade"><h3>Playing</h3><div><p>Alto and soprano sax, trumpet and piano.</p></div></div>
+        <div class="row fade"><h3>Jazz ensemble</h3><div><p>Founded and directed a small jazz ensemble in Bangkok.</p></div></div>
+        <div class="row fade"><h3>Producing</h3><div><p>I also produce in a DAW. <span class="ph mono">[a track to embed, if you want one]</span></p></div></div>
+    </div>
+</section>
+
+<!-- BUILDING THINGS -->
+<section id="building">
+    <div class="label"><h2>Building things</h2></div>
+    <div class="col rows">
+        <div class="row fade"><h3>FPV drones</h3><div><p>Build and fly my own, tuned in Betaflight.</p></div></div>
+        <div class="row fade"><h3>Electronics</h3><div><p>Arduino and electronics projects. The one people ask about is an NFC safe.</p></div></div>
+        <div class="row fade"><h3>Linux</h3><div><p>Used a Raspberry Pi running Linux as my everyday computer for years.</p></div></div>
+        <div class="row fade"><h3>Games</h3><div><p>Make games in Luau, with Rojo.</p></div></div>
+    </div>
+</section>
+
+<!-- RECENT PROJECTS -->
+<section id="recent">
+    <div class="label"><h2>Recent projects</h2><span>started this month</span></div>
+    <div class="cards">
+        <a class="card fade" href="https://federalise.eu/"><h3>Federalise Europe <span>↗</span></h3><p>A citizens' campaign for a federal Europe and an end to the national veto.</p><span class="url mono">federalise.eu</span></a>
+        <a class="card fade" href="https://endmarginalpricing.org/"><h3>End Marginal Pricing <span>↗</span></h3><p>Why gas sets the price of wind power in Britain, and a tool for writing to your MP about it.</p><span class="url mono">endmarginalpricing.org</span></a>
+        <a class="card fade" href="https://pip.dylan-c54.workers.dev/"><h3>Pip <span>↗</span></h3><p>Four small language models trained from scratch on a laptop, 0.8M to 97M parameters.</p><span class="url mono">pip.dylan-c54.workers.dev</span></a>
+    </div>
+</section>
+
+<!-- OTHER -->
+<section id="other" style="padding-top:70px">
+    <div class="label"><h2>Also</h2></div>
+    <ul class="others fade">
+        <li>Cycling</li>
+        <li>Aviation and defence tech</li>
+        <li>GeoGuessr</li>
+    </ul>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+    <div class="label"><h2>Contact</h2></div>
+    <div class="contact-big fade">
+        <a href="mailto:dylan@alcoy.co.uk">dylan@alcoy.co.uk</a>
+        <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>
+    </div>
+    <p class="biz fade">Booking a shoot? That goes through my business, <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
+</section>
+
+<footer>Dylan Alcoy, 2026 · <a href="/">Photography and film</a></footer>
+</main>
+</div>
+
+<script>
+// Two clocks: where I live now, where I grew up.
+const fmt = tz => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+function tick() { document.getElementById('t-ascot').textContent = fmt('Europe/London'); document.getElementById('t-bkk').textContent = fmt('Asia/Bangkok'); }
+tick(); setInterval(tick, 15000);
+
+// Fade things in once as they come into view; draw the Bangkok to Ascot line.
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.fade').forEach(el => seen.observe(el));
+
+// Left menu follows the section you're reading.
+const links = [...document.querySelectorAll('nav a')];
+const spy = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.hash === '#' + e.target.id));
+}), { rootMargin: '-35% 0px -60% 0px' });
+document.querySelectorAll('main section').forEach(s => spy.observe(s));
+
+// Diving: the page darkens to deep water and a depth gauge counts down to 24 m.
+const dive = document.getElementById('diving'), gauge = document.getElementById('gauge'), depth = document.getElementById('depth');
+const surface = [17, 19, 16], deep = [6, 22, 34];
+function onScroll() {
+    const r = dive.getBoundingClientRect(), h = innerHeight;
+    // 0 when the section enters the middle of the screen, 1 when its end does
+    let p = (h * .55 - r.top) / r.height;
+    const inside = p > -0.15 && p < 1.1;
+    p = Math.min(1, Math.max(0, p));
+    const k = inside ? Math.sin(Math.min(p, 1) * Math.PI * .5) * (p > .9 ? (1.1 - p) / .2 : 1) : 0;
+    const c = surface.map((v, i) => Math.round(v + (deep[i] - v) * Math.max(0, k)));
+    document.body.style.backgroundColor = `rgb(${c})`;
+    gauge.classList.toggle('show', inside && p > .04);
+    depth.textContent = Math.round(p * 24) + ' m';
+}
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+</script>
+</body>
+</html>
