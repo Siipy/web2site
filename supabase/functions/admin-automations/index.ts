@@ -16,7 +16,6 @@
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? '';
 const SUPABASE_URL = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
-const SITE_URL = 'https://dylanalcoy.com';
 const TIME_ZONE = 'Europe/London';
 const INVOICE_STAGES = [3, 7, 14];       // days after the payment link was added
 const REVIEW_MAX_AGE_DAYS = 60;          // never ask old clients when the switch is first turned on
@@ -86,8 +85,10 @@ function firstName(name: string | null | undefined): string {
   const first = String(name ?? '').trim().split(/[\s,\-–]+/)[0];
   return first || 'there';
 }
+// The Client Portal lives on the ascotvisuals site. Old dylanalcoy.com/track.html links forward there.
+const PORTAL_URL = 'https://ascotphotography.uk/portal/';
 function portalLink(code: string): string {
-  return `${SITE_URL}/track.html?code=${encodeURIComponent(code)}`;
+  return `${PORTAL_URL}?code=${encodeURIComponent(code)}`;
 }
 function isEmail(v: unknown): v is string {
   return typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());

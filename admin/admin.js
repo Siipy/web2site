@@ -562,7 +562,7 @@
         return Math.round(steps.filter(s => s.status === 'completed').length / steps.length * 100);
     }
     function portalLink(code) {
-        return `${new URL('../track.html', window.location.href).href}?code=${encodeURIComponent(code)}`;
+        return `https://ascotphotography.uk/portal/?code=${encodeURIComponent(code)}`;
     }
 
     function paymentPill(p) {
