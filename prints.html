@@ -269,8 +269,9 @@
         function edition(p) { return p.editionSize ? T[lang].limited(p.editionSize) : T[lang].open; }
         function sizes(p) { return Array.isArray(p.sizes) ? p.sizes.filter(s => s && s.label) : []; }
         function fromPrice(p) {
-            const first = sizes(p).find(s => s.url && s.price);
-            return first ? T[lang].from(first.price) : '';
+            const amount = s => Number(String(s.price).replace(/[^\d.]/g, ''));   // "£1,200" -> 1200
+            const [cheapest] = sizes(p).filter(s => safeUrl(s.url) && s.price).sort((a, b) => amount(a) - amount(b));
+            return cheapest ? T[lang].from(cheapest.price) : '';
         }
 
         function applyLang() {
