@@ -155,7 +155,7 @@
         try {
             const reached = (event, start) => new Promise((resolve, reject) => {
                 video.addEventListener(event, resolve, { once: true });
-                video.addEventListener('error', () => reject(new Error('This video can\'t be played here')), { once: true });
+                video.addEventListener('error', () => reject(new Error("This video can't be played here")), { once: true });
                 setTimeout(() => reject(new Error('The video took too long to open')), 20000);
                 if (start) start();
             });
@@ -177,21 +177,18 @@
     }
 
     // Client files in S3: the untouched original for downloading, plus smaller copies for looking at.
-    // Every key is added to `uploadedKeys` as soon as it exists, so a half-finished file can be tidied up.
-    async function uploadDeliveryFile(file, folderId, uploadedKeys, onProgress) {
-        const store = async (blob, name, type, progress) => {
-            const { key } = await s3.upload(blob, { name, type, folder: 'clients', project: folderId, onProgress: progress });
-            uploadedKeys.add(key);
-            return key;
-        };
+    async function uploadDeliveryFile(file, project, onProgress) {
         const slug = fileSlug(file.name);
-        const item = { kind: 'file', name: file.name, size: file.size, title: titleFromFilename(file.name), webKey: null, thumbKey: null };
+        const item = { kind: 'file', name: file.name, size: file.size, title: titleFromFilename(file.name) };
         let web = null;
         let thumb = null;
         if (file.type.startsWith('image/')) {
             try {
-                web = await prepareImage(file);
-                thumb = web.resizable ? await prepareImage(file, THUMB_SIDE, THUMB_QUALITY) : null;
+                const full = await prepareImage(file);
+                if (full.resizable) {
+                    web = full;
+                    thumb = await prepareImage(file, THUMB_SIDE, THUMB_QUALITY);
+                }
                 item.kind = 'photo';
             } catch (err) {
                 console.warn('No preview for this photo; clients can still download it.', err);
@@ -200,10 +197,18 @@
             item.kind = 'video';
             thumb = await videoFrame(file);
         }
-        item.key = await store(file, file.name, file.type, onProgress);
-        if (web && web.resizable) item.webKey = await store(web.blob, `${slug}-web.jpg`, web.type);
-        if (thumb) item.thumbKey = await store(thumb.blob, `${slug}-small.jpg`, thumb.type);
-        return item;
+        const store = async (field, blob, name, type, progress) => {
+            item[field] = (await s3.upload(blob, { name, type, folder: 'clients', project, onProgress: progress })).key;
+        };
+        const uploads = [store('key', file, file.name, file.type, onProgress)];
+        if (web) uploads.push(store('webKey', web.blob, `${slug}-web.jpg`, web.type));
+        if (thumb) uploads.push(store('thumbKey', thumb.blob, `${slug}-small.jpg`, thumb.type));
+        const failed = (await Promise.allSettled(uploads)).find(u => u.status === 'rejected');
+        if (failed) {
+            await removeS3(deliveryKeys([item]));
+            throw failed.reason;
+        }
+        return { item, preview: thumb && thumb.blob };
     }
     function deliveryKeys(items) {
         return items.flatMap(d => [d.key, d.webKey, d.thumbKey]).filter(Boolean);
@@ -231,7 +236,7 @@
 
     // ---------- Drawer ----------
     let drawerSubmit = null;
-    let drawerBusy = null;      // returns true while closing would lose uploads
+    let drawerWarning = null;   // returns what to ask before closing, if closing would lose something
     let drawerDiscard = null;   // runs if the drawer closes without saving
     function openDrawer(title, html, onSubmit) {
         $('#drawer-title').textContent = title;
@@ -249,12 +254,13 @@
         $('#drawer-backdrop').hidden = true;
         drawerSubmit = null;
         const discard = drawerDiscard;
-        drawerBusy = drawerDiscard = null;
+        drawerWarning = drawerDiscard = null;
         if (discard) discard();
     }
     // Closing by hand (Cancel, ✕, Escape or a click outside).
     function askCloseDrawer() {
-        if (drawerBusy && drawerBusy() && !confirm('Files are still uploading. Close and lose them?')) return;
+        const warning = drawerWarning && drawerWarning();
+        if (warning && !confirm(warning)) return;
         closeDrawer();
     }
     function drawerFoot(saveLabel, withDelete) {
@@ -287,12 +293,13 @@
             const [gallery, clients, projects] = await Promise.all([
                 sb.from('gallery_items').select('*').order('priority', { ascending: true }).order('created_at', { ascending: false }),
                 sb.from('clients').select('*').order('name', { ascending: true }),
-                sb.from('projects').select('*').order('updated_at', { ascending: false })
+                sb.from('projects').select('*').order('updated_at', { ascending: false }),
+                s3.refresh()
             ]);
             state.gallery = check(gallery);
             state.clients = check(clients);
             state.projects = check(projects);
-            await Promise.all([loadLeads(), s3.refresh()]);
+            await loadLeads();
             renderAll();
             if (window.AdminAutomations) window.AdminAutomations.refresh();
         } catch (err) {
@@ -852,7 +859,7 @@
                 <label class="btn" style="flex:0 0 auto">${s3.on ? '+ Add files' : '+ Add photos'}<input type="file" id="delivery-input" ${s3.on ? '' : 'accept="image/*"'} multiple hidden></label>
                 <span class="muted" id="delivery-msg"></span>
             </div>
-            <label>"Download all" link <span class="hint">${s3.on ? 'optional. The portal already offers the files above as one zip' : 'optional, e.g. a WeTransfer, Google Drive or Dropbox link to the full-size files'}</span>
+            <label>"Download all" link <span class="hint">${s3.on ? 'optional. The portal already has a button that downloads everything above' : 'optional, e.g. a WeTransfer, Google Drive or Dropbox link to the full-size files'}</span>
                 <input type="url" name="download_url" placeholder="https://…" value="${esc(project.download_url || '')}"></label>
             ` : '<p class="muted">Run <strong>supabase/update-5-portal-payments-enquiries.sql</strong> in Supabase to add payment links and delivery galleries here.</p>'}
             ${drawerFoot(isNew ? 'Create project' : 'Save changes', !isNew)}
@@ -990,29 +997,28 @@
         if (extras) {
             const grid = $('#delivery-grid');
             const msg = $('#delivery-msg');
-            const previews = {};   // S3 key -> temporary link for the private small copy
+            const previews = {};   // S3 key of a private small copy -> a link that shows it here
             const tileImage = d => (d.key ? previews[d.thumbKey] : d.thumb || d.src);
             const renderDelivery = () => {
                 grid.innerHTML = delivery.length
-                    ? delivery.map((d, i) => `<div class="delivery-tile" title="${esc(d.name || d.title || '')}">${tileImage(d)
-                        ? `<img src="${esc(tileImage(d))}" alt="" loading="lazy">`
-                        : `<span class="delivery-name">${esc(d.name || d.title || 'File')}</span>`}${d.kind === 'video' ? '<span class="delivery-kind">▶</span>' : ''}<button type="button" class="icon-btn" data-remove-photo="${i}" aria-label="Remove ${esc(d.name || 'photo')}">✕</button></div>`).join('')
+                    ? delivery.map((d, i) => {
+                        const name = esc(d.name || d.title || 'File');
+                        const image = tileImage(d);
+                        return `<div class="delivery-tile" title="${name}">
+                            ${image ? `<img src="${esc(image)}" alt="" loading="lazy">` : `<span class="delivery-name">${name}</span>`}
+                            ${d.kind === 'video' ? '<span class="delivery-kind">▶</span>' : ''}
+                            <button type="button" class="icon-btn" data-remove-photo="${i}" aria-label="Remove ${name}">✕</button>
+                        </div>`;
+                    }).join('')
                     : `<div class="empty">${s3.on ? 'No files yet.' : 'No photos yet.'}</div>`;
             };
-            const loadPreviews = async items => {
-                const keys = items.map(d => d.thumbKey).filter(Boolean);
-                if (!keys.length) return;
-                try {
-                    Object.assign(previews, await s3.viewUrls(keys));
-                    renderDelivery();
-                } catch (err) {
-                    fail(err, 'Could not load the previews');
-                }
-            };
-            loadPreviews(delivery);
+            s3.viewUrls(delivery.map(d => d.thumbKey).filter(Boolean))
+                .then(urls => { Object.assign(previews, urls); renderDelivery(); })
+                .catch(err => fail(err, 'Could not load the previews'));
             const drawerOpenFor = drawerSubmit;
             const stillOpen = () => drawerSubmit === drawerOpenFor;
-            drawerBusy = () => uploading > 0;
+            drawerWarning = () => (uploading ? 'Files are still uploading. Close and lose them?'
+                : newKeys.size ? "The files you just uploaded aren't saved. Close and delete them?" : '');
             drawerDiscard = () => { if (newKeys.size) removeS3([...newKeys]); };
             renderDelivery();
             grid.addEventListener('click', e => {
@@ -1027,38 +1033,36 @@
                 const code = String(form.elements.code.value || 'project').trim() || 'project';
                 uploading += files.length;
                 let done = 0;
-                let added = 0;
+                const problems = [];
                 for (const file of files) {
                     const label = `Uploading ${done + 1} of ${files.length}`;
                     msg.textContent = `${label}…`;
                     try {
-                        let item;
                         if (s3.on) {
-                            const fileKeys = new Set();
-                            try {
-                                item = await uploadDeliveryFile(file, s3Folder, fileKeys, p => { msg.textContent = `${label}: ${Math.round(p * 100)}%`; });
-                            } catch (err) {
-                                if (fileKeys.size) await removeS3([...fileKeys]);
-                                throw err;
-                            }
+                            const { item, preview } = await uploadDeliveryFile(file, s3Folder, p => { msg.textContent = `${label}: ${Math.round(p * 100)}%`; });
+                            const keys = deliveryKeys([item]);
                             // The drawer was closed mid-upload, so nothing will ever point at this file.
-                            if (!stillOpen()) return removeS3([...fileKeys]);
-                            fileKeys.forEach(k => newKeys.add(k));
+                            if (!stillOpen()) return removeS3(keys);
+                            keys.forEach(k => newKeys.add(k));
+                            if (preview) previews[item.thumbKey] = URL.createObjectURL(preview);
+                            delivery.push(item);
                         } else {
-                            item = await uploadDeliveryPhoto(file, code);
+                            delivery.push(await uploadDeliveryPhoto(file, code));
                         }
-                        delivery.push(item);
-                        added++;
                         renderDelivery();
-                        if (item.key) loadPreviews([item]);
                     } catch (err) {
                         fail(err, `Could not upload ${file.name}`);
                         if (!stillOpen()) return;
+                        problems.push(file.name);
                     }
                     uploading--;
                     done++;
                 }
-                msg.textContent = added ? `Uploaded ${added} of ${files.length}. Press Save to publish.` : 'Nothing was uploaded.';
+                const added = files.length - problems.length;
+                msg.textContent = [
+                    added ? `Uploaded ${added} of ${files.length}. Press Save to publish.` : '',
+                    problems.length ? `Not uploaded: ${problems.join(', ')}.` : ''
+                ].join(' ').trim();
             });
         }
 
@@ -1369,7 +1373,7 @@
         // Drawer
         $('#drawer-close').addEventListener('click', askCloseDrawer);
         $('#drawer-backdrop').addEventListener('click', askCloseDrawer);
-        window.addEventListener('beforeunload', e => { if (drawerBusy && drawerBusy()) e.preventDefault(); });
+        window.addEventListener('beforeunload', e => { if (drawerWarning && drawerWarning()) e.preventDefault(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerSubmit) askCloseDrawer(); });
         $('#drawer-form').addEventListener('click', e => { if (e.target.closest('[data-drawer-cancel]')) askCloseDrawer(); });
         $('#drawer-form').addEventListener('submit', e => {

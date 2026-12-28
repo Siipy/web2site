@@ -7,7 +7,7 @@
     let sb = null;
     let info = { configured: false };
 
-    async function call(body) {
+    async function call(body, timeout) {
         const { data } = await sb.auth.getSession();
         const c = window.SITE_CONFIG;
         const res = await fetch(`${c.supabaseUrl.replace(/\/$/, '')}/functions/v1/s3-files`, {
@@ -17,7 +17,8 @@
                 Authorization: `Bearer ${data.session ? data.session.access_token : ''}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            signal: timeout ? AbortSignal.timeout(timeout) : undefined
         });
         const out = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -36,17 +37,33 @@
             xhr.setRequestHeader('Content-Type', type);
             xhr.setRequestHeader('Cache-Control', 'max-age=31536000');
             xhr.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
-            xhr.onload = () => (xhr.status >= 200 && xhr.status < 300)
-                ? resolve()
-                : reject(new Error(`S3 refused the file (${xhr.status}). Check the S3 keys, bucket name and region.`));
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) return resolve();
+                const err = new Error(`S3 refused the file (${xhr.status}). Check the S3 keys, bucket name and region.`);
+                err.status = xhr.status;
+                reject(err);
+            };
             xhr.onerror = () => reject(new Error("The file didn't reach S3. Check your internet, and that the bucket allows this website (CORS)."));
             xhr.send(blob);
         });
     }
 
+    // A dropped connection or a busy server is worth another go; a refusal isn't.
+    async function withRetry(fn) {
+        for (let attempt = 1; ; attempt++) {
+            try {
+                return await fn();
+            } catch (err) {
+                if (attempt === 3 || (err.status >= 400 && err.status < 500)) throw err;
+                await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+            }
+        }
+    }
+
+    // folder is 'gallery' (public) or 'clients' (private, with a project id).
     async function upload(blob, { name, type, folder, project, onProgress }) {
-        const link = await call({ action: 'upload', folder, project, name, size: blob.size });
-        await put(link.uploadUrl, blob, type || 'application/octet-stream', onProgress);
+        const link = await withRetry(() => call({ action: 'upload', folder, project, name, size: blob.size }));
+        await withRetry(() => put(link.uploadUrl, blob, type || 'application/octet-stream', onProgress));
         return { key: link.key, url: link.publicUrl };
     }
 
@@ -59,27 +76,32 @@
     // Uploads a tiny file to each folder and checks who can open it.
     async function test() {
         const blob = new Blob(['Connection test. Safe to delete.'], { type: 'text/plain' });
-        const status = url => fetch(url, { cache: 'no-store' }).then(r => r.status, () => 0);
+        const opens = url => fetch(url, { cache: 'no-store' }).then(r => r.ok, () => false);
         const keys = [];
+        let problem = null;
         try {
             const pub = await upload(blob, { name: 'connection-test.txt', type: blob.type, folder: 'gallery' });
             keys.push(pub.key);
-            if (await status(pub.url) !== 200) throw new Error("Uploading works, but visitors can't see files in the gallery folder. Check the bucket policy.");
+            if (!await opens(pub.url)) throw new Error("Uploading works, but visitors can't see files in the gallery folder. Check the bucket policy.");
             const priv = await upload(blob, { name: 'connection-test.txt', type: blob.type, folder: 'clients', project: 'connection-test' });
             keys.push(priv.key);
-            if (await status(info.publicBase + priv.key) === 200) throw new Error("Don't deliver to clients yet: anyone can open files in the clients folder. The bucket policy should only make gallery/ public.");
+            if (await opens(info.publicBase + priv.key)) throw new Error("Don't deliver to clients yet: anyone can open files in the clients folder. The bucket policy should only make gallery/ public.");
             const { urls } = await call({ action: 'view', keys: [priv.key] });
-            if (await status(urls[priv.key]) !== 200) throw new Error("Private client links don't open. Check the key's permissions.");
-        } finally {
-            await remove(keys);
+            if (!await opens(urls[priv.key])) throw new Error("Private client links don't open. Check the key's permissions.");
+        } catch (err) {
+            problem = err;
         }
+        await remove(keys).catch(err => { problem = problem || err; });
+        if (problem) throw problem;
     }
 
     window.AdminS3 = {
         init(client) { sb = client; },
+        // Asks once per visit; keeps asking on each reload of the data while S3 isn't connected.
         async refresh() {
+            if (info.configured) return;
             try {
-                info = await call({ action: 'status' });
+                info = await call({ action: 'status' }, 6000);
             } catch (err) {
                 // 404: the function isn't deployed yet, which is the same as not set up.
                 info = { configured: false, error: err.status === 404 ? null : err };

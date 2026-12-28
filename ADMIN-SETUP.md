@@ -62,7 +62,7 @@ The old public `tracking.json` has been removed: client progress now lives only 
 
 **Add one photo with details:** click **+ Add photo or video**, choose the photo, write a title and description, and click **Add to gallery**.
 
-**Videos:** big video files are too large for the free plan, so keep uploading them to archive.org or S3 as you do now. In the dashboard choose **Video**, paste the `.mp4` link, and add a cover image.
+**Videos:** big video files are too large for the free plan, so keep uploading them to archive.org or S3 as you do now. In the dashboard choose **Video**, paste the `.mp4` link, and add a cover image. Once your own S3 is connected (see below) you can choose the video file instead.
 
 **Order:** use the ↑ ↓ arrows. The first 6 show on the homepage before "View More".
 
@@ -79,6 +79,12 @@ The old public `tracking.json` has been removed: client progress now lives only 
 **Delivering photos:** in a project's **Edit**, under **Delivery gallery**, click **+ Add photos**, wait for them to upload, then **Save changes**. They appear at the bottom of the client's portal, where they can open, swipe through and download each one. For full-size originals, paste a WeTransfer, Google Drive or Dropbox link into **"Download all" link**. Anyone with the project's code can see its photos, so treat codes like a password.
 
 Photos are automatically resized to 2560px on the longest side before uploading, so the site stays fast and you stay well inside the free storage.
+
+**Your own S3 storage (optional):** follow [S3-SETUP.md](https://github.com/Siipy/aap/blob/main/S3-SETUP.md) in the `aap` repo. After that:
+- Gallery photos and videos you add are saved in your S3 bucket and shown from there.
+- **Delivery gallery** takes any file up to 5 GB (photos, videos, RAW, PDFs). Clients download the full-size originals, one by one or all together, so you no longer need a WeTransfer link.
+- The Gallery tab shows where new photos are saved, with a **Test S3** button.
+- Removing a file from a project, or deleting the project, deletes it from S3 as well.
 
 ## Good to know
 
