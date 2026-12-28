@@ -84,7 +84,8 @@ async function db(path: string, method = 'GET', body?: unknown, prefer = 'return
 const one = async (path: string) => ((await db(path)) as Row[])[0] ?? null;
 const isUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v);
 const money = (n: number) => '£' + (Math.round(n * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 });
-const firstName = (name: string) => (name || '').trim().split(/\s+/)[0] || 'there';
+// Whoever fills in the form types the name, so only greet them by it if it looks like one (not a link or a sentence).
+const firstName = (name: string) => (name || '').trim().match(/^\p{L}[\p{L}\p{M}'’-]{0,29}(?=\s|$)/u)?.[0] ?? 'there';
 
 async function takeSlot(bucket: string, limit: number): Promise<boolean> {
   return (await db('rpc/chat_take_slot', 'POST', { p_bucket: bucket, p_limit: limit })) === true;
@@ -135,18 +136,9 @@ function escHtml(v: unknown) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
-function brandedEmail(opts: { preheader: string; text: string; summary?: [string, string][]; summaryTitle?: string }) {
+function brandedEmail(opts: { preheader: string; text: string }) {
   const paras = opts.text.trim().split(/\n{2,}/).map(p =>
     `<p style="margin:0 0 16px">${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
-  const rows = (opts.summary ?? []).filter(([, v]) => v && String(v).trim());
-  const summary = rows.length ? `
-    <tr><td style="padding:8px 40px 8px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1ec;border-radius:6px">
-        <tr><td style="padding:20px 24px 6px;font:600 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c4501d">${escHtml(opts.summaryTitle || 'What you sent us')}</td></tr>
-        ${rows.map(([k, v]) => `<tr><td style="padding:6px 24px;font:14px/1.5 Arial,Helvetica,sans-serif;color:#161616"><span style="display:block;font-size:12px;color:#5c5a55">${escHtml(k)}</span>${escHtml(String(v).slice(0, 600)).replace(/\n/g, '<br>')}</td></tr>`).join('')}
-        <tr><td style="height:14px;line-height:14px;font-size:0">&nbsp;</td></tr>
-      </table>
-    </td></tr>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>ascotvisuals</title></head>
 <body style="margin:0;padding:0;background:#f3f1ec">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escHtml(opts.preheader)}</div>
@@ -156,7 +148,6 @@ function brandedEmail(opts: { preheader: string; text: string; summary?: [string
       <tr><td style="padding:32px 40px 8px"><a href="${BRAND_SITE}" style="text-decoration:none"><img src="${BRAND_LOGO}" width="220" height="29" alt="ascotvisuals" style="display:block;border:0;width:220px;height:auto;font:400 26px Georgia,serif;color:#161616"></a></td></tr>
       <tr><td style="padding:0 40px"><div style="height:3px;width:40px;background:#c4501d;margin:16px 0 24px"></div></td></tr>
       <tr><td style="padding:0 40px 8px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#161616">${paras}</td></tr>
-      ${summary}
       <tr><td style="padding:24px 40px 32px;font:13px/1.6 Arial,Helvetica,sans-serif;color:#5c5a55">Just reply to this email if you want to add anything.</td></tr>
       <tr><td style="background:#121313;padding:24px 40px;font:12px/1.7 Arial,Helvetica,sans-serif;color:#9a9892">
         <strong style="color:#f3f1ec;font-weight:600">ascotvisuals</strong> · drone photography and film, Ascot, Berkshire<br>
@@ -166,13 +157,6 @@ function brandedEmail(opts: { preheader: string; text: string; summary?: [string
   </td></tr>
 </table>
 </body></html>`;
-}
-
-function leadSummary(lead: Row): [string, string][] {
-  return [
-    ['Job', lead.service], ['Where', lead.location], ['When', lead.timing],
-    ['Details', lead.details], ['Phone', lead.phone],
-  ];
 }
 
 // ---------- drafting (OpenAI) ----------
@@ -327,11 +311,11 @@ async function autoReply(leadId: string) {
       if (lead.channel !== 'email' && !recent && await takeSlot('holding-emails', DAILY_ACK_LIMIT)) {
         const ascot = isAscot(lead);
         const text = String(ascot ? ASCOT_HOLDING_TEXT : settings.holding_text || '').replaceAll('{name}', firstName(lead.name));
-        // ascotvisuals enquiries (chat and form) get the branded confirmation with a copy of what they sent.
+        // ascotvisuals enquiries (chat and form) get the branded confirmation. It never repeats what was typed,
+        // because the address in the form may not be the sender's own.
         const html = lead.site === 'dylanalcoy' ? undefined : brandedEmail({
           preheader: "We have your enquiry and we'll be in touch, usually within a day.",
           text,
-          summary: leadSummary(lead),
         });
         await sendEmail(lead.email, ascot ? ASCOT_HOLDING_SUBJECT : settings.holding_subject || 'Thanks for your enquiry', text, ascot ? ASCOT_REPLY_TO : settings.reply_to, html);
         await saveReply(leadId, { ack_sent_at: new Date().toISOString() });
