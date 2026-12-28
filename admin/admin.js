@@ -682,7 +682,7 @@
             .concat(state.clients.map(c => `<option value="${esc(c.id)}" ${c.id === project.client_id ? 'selected' : ''}>${esc(c.name)}</option>`))
             .join('');
 
-        openDrawer(isNew ? 'New project' : 'Edit project', `
+        openDrawer(presetDate ? 'New shoot' : isNew ? 'New project' : 'Edit project', `
             <label>Client <select name="client_id">${clientOptions}</select></label>
             <label>Project name <span class="hint">e.g. "Wedding photos". Shown under the client's name in the portal</span>
                 <input type="text" name="title" required maxlength="120" value="${esc(project.title)}"></label>

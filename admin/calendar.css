@@ -6,6 +6,8 @@
 #cal-requests .section-label { margin: 0 0 .5rem; }
 #calendar-body .sub-head { margin: 1rem 0 -.25rem; }
 #calendar-body .auto-grid { margin-bottom: 0; }
+.cal-row { align-items: flex-end; }
+input[type="date"] { color-scheme: dark; }   /* so the browser's own calendar button shows up */
 
 .cal-switch { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
 .cal-switch .muted { flex: 1 1 18rem; }

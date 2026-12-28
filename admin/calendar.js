@@ -36,6 +36,8 @@
         return d.toISOString().slice(0, 7);
     }
     const weekday = day => asDate(day).getUTCDay() || 7;   // 1 = Monday … 7 = Sunday, as in the database
+    // The month this week ends in, so the last days of a month don't open on a page of dead days.
+    const thisMonth = () => addDays(today(), 7 - weekday(today())).slice(0, 7);
     const words = (day, style) => asDate(day).toLocaleDateString('en-GB', { timeZone: 'UTC', ...style }).replace(',', '');
     const longDay = day => words(day, { weekday: 'long', day: 'numeric', month: 'long' });
     const shortDay = day => words(day, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -83,7 +85,7 @@
         marked = new Map(d.data.map(row => [row.day, row]));
         requests = r.data;
         picked = picked || today();
-        month = month || picked.slice(0, 7);
+        month = month || thisMonth();
         $('#add-shoot-btn').hidden = false;
         if (!$('#cal-month')) buildPage();
         render();
@@ -416,7 +418,7 @@
                 <p class="muted">${esc([lead.name, lead.service, lead.location].filter(Boolean).join(' · '))}</p>
                 ${lead.status === 'new' ? `<p class="cal-tip">You haven't replied to this enquiry yet. If ${esc(firstName(lead))} still needs a quote, send that first and confirm once it's accepted.
                     <button type="button" class="link-btn" data-cal-lead="${esc(lead.id)}">Open the enquiry</button></p>` : ''}
-                <div class="row">
+                <div class="row cal-row">
                     <label>Date <input type="date" name="day" required value="${esc(onDay || choices[0] || '')}"></label>
                     <label>Time <span class="hint">shown as you type it</span><input type="text" name="time" maxlength="40" placeholder="10:00" value="${esc(part ? part[0].toUpperCase() + part.slice(1) : '')}"></label>
                 </div>
@@ -430,7 +432,7 @@
                 <label class="check"><input type="checkbox" name="email" checked> Email ${esc(lead.email)}</label>
                 <div class="stack" data-cal-email>
                     <label>Subject <input type="text" name="subject" maxlength="200"></label>
-                    <label>Message <textarea name="message" rows="15"></textarea></label>
+                    <label>Message <textarea name="message" rows="18"></textarea></label>
                     <p class="cal-problem" data-cal-stale hidden>You changed the message, so it may not match the details above. <button type="button" class="link-btn" data-cal-rewrite>Write it again</button></p>
                 </div>
             </div>
@@ -454,6 +456,7 @@
         });
 
         const box = $('#drawer-form [data-cal-booking]');
+        const button = $('#drawer-form button[type=submit]');
         const field = name => box.querySelector(`[name=${name}]`);
         let edited = false;   // once you change the message it's yours, so nothing overwrites it
         const update = () => {
@@ -463,6 +466,8 @@
             box.querySelector('[data-cal-warning]').hidden = !problem || own;
             box.querySelector('[data-cal-warning]').textContent = `${problem} You can still book it.`;
             box.querySelector('[data-cal-stale]').hidden = !edited;
+            box.querySelector('[data-cal-email]').hidden = !field('email').checked;
+            button.textContent = field('email').checked ? 'Book and send email' : 'Book the shoot';
             if (edited || !day) return;
             field('subject').value = `You're booked in for ${longDay(day)}`;
             field('message').value = confirmMessage(lead, {
@@ -471,9 +476,8 @@
             });
         };
         box.addEventListener('input', e => {
-            if (['subject', 'message'].includes(e.target.name)) { edited = true; return; }
-            box.querySelector('[data-cal-email]').hidden = !field('email').checked;
-            update();
+            if (['subject', 'message'].includes(e.target.name)) edited = true;
+            else update();
         });
         box.addEventListener('click', e => {
             const use = e.target.closest('[data-cal-use]');
@@ -511,13 +515,15 @@
     function openDecline(r) {
         const { lead } = r;
         kit.openDrawer("Can't do this date", `
-            <div class="stack">
+            <div class="stack" data-cal-no>
                 <p class="muted">${esc(lead.name)} asked for ${esc(requestTitle(r))}. This takes it off your list. The enquiry itself stays in Enquiries.</p>
                 <label class="check"><input type="checkbox" name="email" checked> Email ${esc(lead.email)}</label>
-                <label>Subject <input type="text" name="subject" maxlength="200" value="${esc(`Your shoot on ${longDay(r.shoot_date)}`)}"></label>
-                <label>Message <textarea name="message" rows="14">${esc(declineMessage(r))}</textarea></label>
+                <div class="stack" data-cal-email>
+                    <label>Subject <input type="text" name="subject" maxlength="200" value="${esc(`Your shoot on ${longDay(r.shoot_date)}`)}"></label>
+                    <label>Message <textarea name="message" rows="16">${esc(declineMessage(r))}</textarea></label>
+                </div>
             </div>
-            ${drawerFoot('Turn it down')}
+            ${drawerFoot('Send and take off my list')}
         `, async form => {
             const { email, subject, message } = form.elements;
             if (email.checked) await sendEmail(lead, subject.value.trim(), message.value.trim());
@@ -525,6 +531,11 @@
             await releaseHold(r);
             kit.toast(email.checked ? `Told ${lead.name}` : 'Taken off your list');
             await kit.reload();
+        });
+        $('#drawer-form [data-cal-no]').addEventListener('change', e => {
+            if (e.target.name !== 'email') return;
+            $('#drawer-form [data-cal-email]').hidden = !e.target.checked;
+            $('#drawer-form button[type=submit]').textContent = e.target.checked ? 'Send and take off my list' : 'Take off my list';
         });
     }
 
@@ -549,9 +560,9 @@
     }
 
     // ---------- Clicks and changes ----------
-    function pick(day) {
+    function pick(day, inMonth) {
         picked = day;
-        month = day.slice(0, 7);
+        month = inMonth;
         renderMonth();
         renderDay();
     }
@@ -573,9 +584,9 @@
         if (!el) return;
         const d = el.dataset;
         const request = id => requests.find(r => r.lead_id === id);
-        if (d.day) pick(d.day);
+        if (d.day) pick(d.day, el.closest('.cal-grid') ? month : d.day.slice(0, 7));
         else if (d.calMove) { month = addMonths(month, Number(d.calMove)); renderMonth(); }
-        else if ('calToday' in d) pick(today());
+        else if ('calToday' in d) pick(today(), thisMonth());
         else if (d.calConfirm) openBooking(request(d.calConfirm).lead, request(d.calConfirm), d.calOn);
         else if (d.calDecline) openDecline(request(d.calDecline));
         else if (d.calLead) kit.openLead(request(d.calLead).lead);
