@@ -1,4 +1,5 @@
 // Dylan Alcoy site dashboard: gallery, clients and projects, stored in Supabase.
+// Photos and files go to the S3 bucket once it's connected (see s3.js), and to Supabase storage until then.
 (function () {
     'use strict';
 
@@ -18,6 +19,7 @@
     ];
 
     const $ = sel => document.querySelector(sel);
+    const s3 = window.AdminS3;
     const views = ['setup', 'login', 'reset', 'denied', 'app'];
     const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null, convos: null };
     const LEAD_STATUS = { new: 'New', replied: 'Replied', closed: 'Closed' };
@@ -103,7 +105,13 @@
         return titleFromFilename(name || 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
     }
 
+    // A file this dashboard uploaded, as opposed to a pasted link.
+    function isUploaded(url) {
+        return Boolean(url) && (url.startsWith(storagePrefix()) || s3.owns(url));
+    }
+
     async function storeBlob({ blob, ext, type }, slug, folder = '') {
+        if (s3.on) return (await s3.upload(blob, { name: `${slug}.${ext}`, type, folder: 'gallery' })).url;
         const path = `${folder}${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${slug}.${ext}`;
         check(await sb.storage.from(BUCKET).upload(path, blob, { contentType: type, cacheControl: '31536000' }));
         return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -137,13 +145,85 @@
         return { src, thumb, title: titleFromFilename(file.name) };
     }
 
+    // A still from a second into the video, or null if this browser can't play it.
+    async function videoFrame(file) {
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.src = URL.createObjectURL(file);
+        try {
+            const reached = (event, start) => new Promise((resolve, reject) => {
+                video.addEventListener(event, resolve, { once: true });
+                video.addEventListener('error', () => reject(new Error('This video can\'t be played here')), { once: true });
+                setTimeout(() => reject(new Error('The video took too long to open')), 20000);
+                if (start) start();
+            });
+            await reached('loadeddata');
+            await reached('seeked', () => { video.currentTime = Math.min(1, video.duration / 2); });
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+            return await prepareImage(blob, THUMB_SIDE, THUMB_QUALITY);
+        } catch (err) {
+            console.warn('No cover image from this video.', err);
+            return null;
+        } finally {
+            URL.revokeObjectURL(video.src);
+            video.removeAttribute('src');
+        }
+    }
+
+    // Client files in S3: the untouched original for downloading, plus smaller copies for looking at.
+    // Every key is added to `uploadedKeys` as soon as it exists, so a half-finished file can be tidied up.
+    async function uploadDeliveryFile(file, folderId, uploadedKeys, onProgress) {
+        const store = async (blob, name, type, progress) => {
+            const { key } = await s3.upload(blob, { name, type, folder: 'clients', project: folderId, onProgress: progress });
+            uploadedKeys.add(key);
+            return key;
+        };
+        const slug = fileSlug(file.name);
+        const item = { kind: 'file', name: file.name, size: file.size, title: titleFromFilename(file.name), webKey: null, thumbKey: null };
+        let web = null;
+        let thumb = null;
+        if (file.type.startsWith('image/')) {
+            try {
+                web = await prepareImage(file);
+                thumb = web.resizable ? await prepareImage(file, THUMB_SIDE, THUMB_QUALITY) : null;
+                item.kind = 'photo';
+            } catch (err) {
+                console.warn('No preview for this photo; clients can still download it.', err);
+            }
+        } else if (file.type.startsWith('video/')) {
+            item.kind = 'video';
+            thumb = await videoFrame(file);
+        }
+        item.key = await store(file, file.name, file.type, onProgress);
+        if (web && web.resizable) item.webKey = await store(web.blob, `${slug}-web.jpg`, web.type);
+        if (thumb) item.thumbKey = await store(thumb.blob, `${slug}-small.jpg`, thumb.type);
+        return item;
+    }
+    function deliveryKeys(items) {
+        return items.flatMap(d => [d.key, d.webKey, d.thumbKey]).filter(Boolean);
+    }
+    async function removeS3(keys) {
+        try {
+            await s3.remove(keys);
+        } catch (err) {
+            fail(err, 'Some files are still in S3');
+        }
+    }
+
     // Video covers only ever show in the grid, so they're stored small.
     async function uploadCover(file) {
         return storeBlob(await prepareImage(file, THUMB_SIDE, THUMB_QUALITY), `${fileSlug(file.name)}-cover`);
     }
 
     async function removeUploaded(url) {
-        if (!url || !url.startsWith(storagePrefix())) return;
+        if (!isUploaded(url)) return;
+        if (s3.owns(url)) return removeS3([s3.keyOf(url)]);
         const path = decodeURIComponent(url.slice(storagePrefix().length));
         const { error } = await sb.storage.from(BUCKET).remove([path]);
         if (error) console.warn('Could not remove old file', error);
@@ -151,6 +231,8 @@
 
     // ---------- Drawer ----------
     let drawerSubmit = null;
+    let drawerBusy = null;      // returns true while closing would lose uploads
+    let drawerDiscard = null;   // runs if the drawer closes without saving
     function openDrawer(title, html, onSubmit) {
         $('#drawer-title').textContent = title;
         $('#drawer-form').innerHTML = html;
@@ -166,6 +248,14 @@
         $('#drawer').setAttribute('aria-hidden', 'true');
         $('#drawer-backdrop').hidden = true;
         drawerSubmit = null;
+        const discard = drawerDiscard;
+        drawerBusy = drawerDiscard = null;
+        if (discard) discard();
+    }
+    // Closing by hand (Cancel, ✕, Escape or a click outside).
+    function askCloseDrawer() {
+        if (drawerBusy && drawerBusy() && !confirm('Files are still uploading. Close and lose them?')) return;
+        closeDrawer();
     }
     function drawerFoot(saveLabel, withDelete) {
         return `<div class="drawer-foot">
@@ -202,7 +292,7 @@
             state.gallery = check(gallery);
             state.clients = check(clients);
             state.projects = check(projects);
-            await loadLeads();
+            await Promise.all([loadLeads(), s3.refresh()]);
             renderAll();
             if (window.AdminAutomations) window.AdminAutomations.refresh();
         } catch (err) {
@@ -211,6 +301,7 @@
     }
     function renderAll() {
         renderGallery();
+        renderStorage();
         renderSmallCopiesButton();
         renderProjects();
         renderClients();
@@ -228,6 +319,31 @@
         state.convos = convos.error ? null : convos.data;
         state.leads = leads.error ? null : leads.data;
         state.usageToday = usage.error ? null : (usage.data ? usage.data.count : 0);
+    }
+
+    // ================= FILE STORAGE =================
+    function renderStorage() {
+        const { configured, bucket, error } = s3.info;
+        $('#storage-status').textContent = configured
+            ? `New photos are saved to your S3 bucket (${bucket}).`
+            : error
+                ? `Couldn't check your S3 bucket (${error.message}), so new photos are saved to Supabase for now.`
+                : 'New photos are saved to Supabase.';
+        $('#storage-test').hidden = !configured;
+    }
+    async function testStorage() {
+        const btn = $('#storage-test');
+        btn.disabled = true;
+        btn.textContent = 'Testing…';
+        try {
+            await s3.test();
+            toast('S3 is working: gallery files are public and client files are private.');
+        } catch (err) {
+            fail(err, 'S3 test');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Test S3';
+        }
     }
 
     // ================= GALLERY =================
@@ -292,7 +408,6 @@
     function openItemEditor(item) {
         const isNew = !item;
         item = item || { title: '', description: '', category: 'photo', src: '', thumbnail: '', published: true };
-        const uploaded = url => url && url.startsWith(storagePrefix());
         openDrawer(isNew ? 'Add to gallery' : 'Edit gallery item', `
             <div class="segmented" role="radiogroup" aria-label="Type">
                 <label><input type="radio" name="category" value="photo" ${item.category !== 'video' ? 'checked' : ''}>Photo</label>
@@ -304,17 +419,21 @@
                 <label>${isNew ? 'Choose a photo' : 'Replace the photo'}<input type="file" name="photoFile" accept="image/*"></label>
                 <p class="or">or</p>
                 <label>Paste a link to a photo <span class="hint">e.g. from Google Drive or S3</span>
-                    <input type="url" name="photoUrl" placeholder="https://…" value="${esc(item.category !== 'video' && !uploaded(item.src) ? item.src : '')}"></label>
+                    <input type="url" name="photoUrl" placeholder="https://…" value="${esc(item.category !== 'video' && !isUploaded(item.src) ? item.src : '')}"></label>
             </div>
 
             <div data-for="video" class="stack">
+                ${s3.on ? `
+                <label>${isNew ? 'Choose a video' : 'Replace the video'} <span class="hint">an .mp4 made for the web; under 100 MB plays smoothly</span>
+                    <input type="file" name="videoFile" accept="video/mp4,video/webm"></label>
+                <p class="or">or</p>` : ''}
                 <label>Video link <span class="hint">an .mp4 link, e.g. from archive.org or S3</span>
-                    <input type="url" name="videoUrl" placeholder="https://….mp4" value="${esc(item.category === 'video' ? item.src : '')}"></label>
+                    <input type="url" name="videoUrl" placeholder="https://….mp4" value="${esc(item.category === 'video' && !isUploaded(item.src) ? item.src : '')}"></label>
                 <img class="preview" id="cover-preview" src="${esc(item.thumbnail || '')}" alt="" ${item.thumbnail ? '' : 'hidden'}>
-                <label>Cover image <input type="file" name="coverFile" accept="image/*"></label>
+                <label>Cover image ${s3.on ? '<span class="hint">leave empty to use a still from the video you chose</span>' : ''}<input type="file" name="coverFile" accept="image/*"></label>
                 <p class="or">or</p>
                 <label>Paste a link to the cover image
-                    <input type="url" name="coverUrl" placeholder="https://…" value="${esc(item.thumbnail && !uploaded(item.thumbnail) ? item.thumbnail : '')}"></label>
+                    <input type="url" name="coverUrl" placeholder="https://…" value="${esc(item.thumbnail && !isUploaded(item.thumbnail) ? item.thumbnail : '')}"></label>
             </div>
 
             <label>Title <span class="hint">shown on the photo, e.g. "Coast - 2025"</span>
@@ -348,14 +467,28 @@
                 if (!('thumbnail' in row)) row.thumbnail = (item.category === 'photo' && row.src === item.src) ? (item.thumbnail || null) : null;
                 if (item.thumbnail && row.thumbnail !== item.thumbnail) oldFiles.push(item.thumbnail);
             } else {
+                const videoFile = form.elements.videoFile && form.elements.videoFile.files[0];
                 const videoUrl = String(fd.get('videoUrl') || '').trim();
-                if (!isHttpUrl(videoUrl)) throw new Error('Paste the video link (it should start with https://)');
-                row.src = videoUrl;
+                const keepVideo = !isNew && item.category === 'video' && isUploaded(item.src);
+                if (!videoFile && !keepVideo && !isHttpUrl(videoUrl)) throw new Error('Paste the video link (it should start with https://)');
                 const pastedCover = String(fd.get('coverUrl') || '').trim();
+                const still = videoFile && !coverFile && !pastedCover ? await videoFrame(videoFile) : null;
                 if (coverFile) row.thumbnail = await uploadCover(coverFile);
                 else if (pastedCover) row.thumbnail = pastedCover;
+                else if (still) row.thumbnail = await storeBlob(still, `${fileSlug(videoFile.name)}-cover`);
                 else if (!isNew && item.thumbnail) row.thumbnail = item.thumbnail;
                 else throw new Error('Add a cover image so the video has a picture in the gallery');
+                if (videoFile) {
+                    const btn = form.querySelector('button[type=submit]');
+                    const { url } = await s3.upload(videoFile, {
+                        name: videoFile.name, type: videoFile.type, folder: 'gallery',
+                        onProgress: p => { btn.textContent = `Uploading ${Math.round(p * 100)}%`; }
+                    });
+                    row.src = url;
+                } else {
+                    row.src = videoUrl || item.src;
+                }
+                if (item.category === 'video' && row.src !== item.src) oldFiles.push(item.src);
                 if (item.thumbnail && row.thumbnail !== item.thumbnail) oldFiles.push(item.thumbnail);
                 if (item.category === 'photo' && item.src) oldFiles.push(item.src);
             }
@@ -666,6 +799,8 @@
         const originalDelivery = Array.isArray(project.delivery) ? project.delivery : [];
         let delivery = originalDelivery.map(d => ({ ...d }));
         let uploading = 0;
+        const s3Folder = project.id || crypto.randomUUID();
+        const newKeys = new Set();   // S3 files uploaded while this drawer is open
 
         const clientOptions = ['<option value="">No client</option>']
             .concat(state.clients.map(c => `<option value="${esc(c.id)}" ${c.id === project.client_id ? 'selected' : ''}>${esc(c.name)}</option>`))
@@ -709,13 +844,15 @@
             <label class="check"><input type="checkbox" name="paid" ${project.paid ? 'checked' : ''}> Paid (the client sees "Paid, thank you" instead of the button)</label>
 
             <p class="section-label">Delivery gallery</p>
-            <p class="muted">Photos added here show in the client's portal, where they can view and download each one. Anyone with the code can see them.</p>
+            <p class="muted">${s3.on
+                ? "Photos, videos and other files added here show in the client's portal. They're kept private in your S3 bucket, and the client downloads the full-size originals. Anyone with the code can see them."
+                : "Photos added here show in the client's portal, where they can view and download each one. Anyone with the code can see them."}</p>
             <div class="delivery-grid" id="delivery-grid"></div>
             <div class="row">
-                <label class="btn" style="flex:0 0 auto">+ Add photos<input type="file" id="delivery-input" accept="image/*" multiple hidden></label>
+                <label class="btn" style="flex:0 0 auto">${s3.on ? '+ Add files' : '+ Add photos'}<input type="file" id="delivery-input" ${s3.on ? '' : 'accept="image/*"'} multiple hidden></label>
                 <span class="muted" id="delivery-msg"></span>
             </div>
-            <label>"Download all" link <span class="hint">optional, e.g. a WeTransfer, Google Drive or Dropbox link to the full-size files</span>
+            <label>"Download all" link <span class="hint">${s3.on ? 'optional. The portal already offers the files above as one zip' : 'optional, e.g. a WeTransfer, Google Drive or Dropbox link to the full-size files'}</span>
                 <input type="url" name="download_url" placeholder="https://…" value="${esc(project.download_url || '')}"></label>
             ` : '<p class="muted">Run <strong>supabase/update-5-portal-payments-enquiries.sql</strong> in Supabase to add payment links and delivery galleries here.</p>'}
             ${drawerFoot(isNew ? 'Create project' : 'Save changes', !isNew)}
@@ -744,7 +881,7 @@
                 updated_at: todayIso()
             };
             if (extras) {
-                if (uploading) throw new Error('Wait for the photos to finish uploading');
+                if (uploading) throw new Error('Wait for the files to finish uploading');
                 for (const field of ['payment_url', 'download_url']) {
                     const v = String(fd.get(field) || '').trim();
                     if (v && !isHttpUrl(v)) throw new Error('Links should start with https://');
@@ -764,7 +901,10 @@
             else check(await sb.from('projects').update(row).eq('id', project.id));
             if (extras) {
                 const kept = new Set(delivery.map(d => d.src));
-                for (const d of originalDelivery) if (!kept.has(d.src)) { await removeUploaded(d.src); await removeUploaded(d.thumb); }
+                for (const d of originalDelivery) if (d.src && !kept.has(d.src)) { await removeUploaded(d.src); await removeUploaded(d.thumb); }
+                const keptKeys = new Set(deliveryKeys(delivery));
+                drawerDiscard = null;
+                await removeS3([...newKeys, ...deliveryKeys(originalDelivery)].filter(k => !keptKeys.has(k)));
             }
             toast(isNew ? `Created ${row.title} (${code})` : `Saved ${row.title}`);
             await loadAll();
@@ -850,11 +990,30 @@
         if (extras) {
             const grid = $('#delivery-grid');
             const msg = $('#delivery-msg');
+            const previews = {};   // S3 key -> temporary link for the private small copy
+            const tileImage = d => (d.key ? previews[d.thumbKey] : d.thumb || d.src);
             const renderDelivery = () => {
                 grid.innerHTML = delivery.length
-                    ? delivery.map((d, i) => `<div class="delivery-tile"><img src="${esc(d.thumb || d.src)}" alt="" loading="lazy"><button type="button" class="icon-btn" data-remove-photo="${i}" aria-label="Remove photo">✕</button></div>`).join('')
-                    : '<div class="empty">No photos yet.</div>';
+                    ? delivery.map((d, i) => `<div class="delivery-tile" title="${esc(d.name || d.title || '')}">${tileImage(d)
+                        ? `<img src="${esc(tileImage(d))}" alt="" loading="lazy">`
+                        : `<span class="delivery-name">${esc(d.name || d.title || 'File')}</span>`}${d.kind === 'video' ? '<span class="delivery-kind">▶</span>' : ''}<button type="button" class="icon-btn" data-remove-photo="${i}" aria-label="Remove ${esc(d.name || 'photo')}">✕</button></div>`).join('')
+                    : `<div class="empty">${s3.on ? 'No files yet.' : 'No photos yet.'}</div>`;
             };
+            const loadPreviews = async items => {
+                const keys = items.map(d => d.thumbKey).filter(Boolean);
+                if (!keys.length) return;
+                try {
+                    Object.assign(previews, await s3.viewUrls(keys));
+                    renderDelivery();
+                } catch (err) {
+                    fail(err, 'Could not load the previews');
+                }
+            };
+            loadPreviews(delivery);
+            const drawerOpenFor = drawerSubmit;
+            const stillOpen = () => drawerSubmit === drawerOpenFor;
+            drawerBusy = () => uploading > 0;
+            drawerDiscard = () => { if (newKeys.size) removeS3([...newKeys]); };
             renderDelivery();
             grid.addEventListener('click', e => {
                 const rm = e.target.closest('[data-remove-photo]');
@@ -868,25 +1027,49 @@
                 const code = String(form.elements.code.value || 'project').trim() || 'project';
                 uploading += files.length;
                 let done = 0;
-                msg.textContent = `Uploading 0 of ${files.length}…`;
+                let added = 0;
                 for (const file of files) {
+                    const label = `Uploading ${done + 1} of ${files.length}`;
+                    msg.textContent = `${label}…`;
                     try {
-                        delivery.push(await uploadDeliveryPhoto(file, code));
+                        let item;
+                        if (s3.on) {
+                            const fileKeys = new Set();
+                            try {
+                                item = await uploadDeliveryFile(file, s3Folder, fileKeys, p => { msg.textContent = `${label}: ${Math.round(p * 100)}%`; });
+                            } catch (err) {
+                                if (fileKeys.size) await removeS3([...fileKeys]);
+                                throw err;
+                            }
+                            // The drawer was closed mid-upload, so nothing will ever point at this file.
+                            if (!stillOpen()) return removeS3([...fileKeys]);
+                            fileKeys.forEach(k => newKeys.add(k));
+                        } else {
+                            item = await uploadDeliveryPhoto(file, code);
+                        }
+                        delivery.push(item);
+                        added++;
                         renderDelivery();
+                        if (item.key) loadPreviews([item]);
                     } catch (err) {
-                        fail(err, 'Could not upload');
+                        fail(err, `Could not upload ${file.name}`);
+                        if (!stillOpen()) return;
                     }
                     uploading--;
-                    msg.textContent = ++done < files.length ? `Uploading ${done} of ${files.length}…` : 'Uploaded. Press Save to publish them.';
+                    done++;
                 }
+                msg.textContent = added ? `Uploaded ${added} of ${files.length}. Press Save to publish.` : 'Nothing was uploaded.';
             });
         }
 
         const del = form.querySelector('[data-drawer-delete]');
         if (del) del.addEventListener('click', async () => {
-            if (!confirm(`Delete the project "${project.title}" (${project.code})? The client's tracking code will stop working.`)) return;
+            const files = originalDelivery.filter(d => d.key);
+            const filesNote = files.length ? ` Its ${files.length} delivered file${files.length === 1 ? '' : 's'} will also be deleted from S3, including the originals.` : '';
+            if (!confirm(`Delete the project "${project.title}" (${project.code})? The client's tracking code will stop working.${filesNote}`)) return;
             try {
                 check(await sb.from('projects').delete().eq('id', project.id));
+                await removeS3(deliveryKeys(files));
                 closeDrawer();
                 toast(`Deleted ${project.title}`);
                 await loadAll();
@@ -1127,6 +1310,7 @@
         // Gallery
         $('#add-item-btn').addEventListener('click', () => openItemEditor(null));
         $('#small-copies-btn').addEventListener('click', makeSmallCopies);
+        $('#storage-test').addEventListener('click', testStorage);
         $('#bulk-input').addEventListener('change', e => bulkUpload(e.target.files));
         const dz = $('#dropzone');
         ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
@@ -1183,10 +1367,11 @@
         });
 
         // Drawer
-        $('#drawer-close').addEventListener('click', closeDrawer);
-        $('#drawer-backdrop').addEventListener('click', closeDrawer);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerSubmit) closeDrawer(); });
-        $('#drawer-form').addEventListener('click', e => { if (e.target.closest('[data-drawer-cancel]')) closeDrawer(); });
+        $('#drawer-close').addEventListener('click', askCloseDrawer);
+        $('#drawer-backdrop').addEventListener('click', askCloseDrawer);
+        window.addEventListener('beforeunload', e => { if (drawerBusy && drawerBusy()) e.preventDefault(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerSubmit) askCloseDrawer(); });
+        $('#drawer-form').addEventListener('click', e => { if (e.target.closest('[data-drawer-cancel]')) askCloseDrawer(); });
         $('#drawer-form').addEventListener('submit', e => {
             e.preventDefault();
             if (drawerSubmit) runSave(e.target, () => drawerSubmit(e.target));
@@ -1210,6 +1395,7 @@
             return;
         }
         sb = window.supabase.createClient(window.SITE_CONFIG.supabaseUrl, window.SITE_CONFIG.supabaseAnonKey);
+        s3.init(sb);
         wireEvents();
         // Shared with add-on scripts such as admin/replies.js.
         document.dispatchEvent(new CustomEvent('admin:ready', { detail: { sb, state, esc, toast, fail, check, openDrawer, closeDrawer, reload: () => loadAll() } }));
