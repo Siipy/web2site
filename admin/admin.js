@@ -22,7 +22,7 @@
     const state = { gallery: [], clients: [], projects: [], leads: null, usageToday: null, convos: null };
     const LEAD_STATUS = { new: 'New', replied: 'Replied', closed: 'Closed' };
     const SITE_NAMES = { dylanalcoy: 'dylanalcoy.com', ascotvisuals: 'ascotvisuals' };
-    const CHANNEL_NAMES = { chat: 'chat', form: 'contact form', email: 'email' };
+    const CHANNEL_NAMES = { chat: 'chat', form: 'contact form', email: 'email', booking: 'date request' };
     let leadFilter = 'all';
     function leadSource(l) {
         return `${SITE_NAMES[l.site] || l.site || 'ascotvisuals'} · ${CHANNEL_NAMES[l.channel] || 'chat'}`;
@@ -216,6 +216,7 @@
         renderClients();
         renderLeads();
         renderConvos();
+        document.dispatchEvent(new CustomEvent('admin:data-loaded'));   // for admin/calendar.js
     }
 
     // Kept apart from loadAll so the rest of the dashboard works before update-3-chat-leads.sql is run.
@@ -657,12 +658,22 @@
         return base + Date.now().toString().slice(-4);
     }
 
-    function openProjectEditor(project, presetClientId) {
+    function standardSteps() {
+        return STANDARD_STEPS.map((s, i) => ({ ...s, status: i === 0 ? 'current' : 'pending', date: i === 0 ? todayIso() : null }));
+    }
+
+    // presetDate: a new shoot added from a day in the calendar.
+    function openProjectEditor(project, presetClientId, presetDate) {
         const isNew = !project;
-        project = project || { client_id: presetClientId || null, code: '', title: clientName(presetClientId) || '', current_status: '', steps: [] };
+        project = project || {
+            client_id: presetClientId || null, code: '', title: clientName(presetClientId) || '', current_status: '',
+            steps: presetDate ? standardSteps() : [], job_date: presetDate || null
+        };
         let steps = (Array.isArray(project.steps) ? project.steps : []).map(s => ({ ...s }));
         const extras = hasUpdate5();
         const shoot = hasUpdate6() && (isNew || 'job_date' in project);
+        // The shoot time, and the shoot showing in the portal, come with update-shoot-booking.sql.
+        const timed = shoot && (state.projects.length ? 'job_time' in state.projects[0] : Boolean(presetDate));
         const originalDelivery = Array.isArray(project.delivery) ? project.delivery : [];
         let delivery = originalDelivery.map(d => ({ ...d }));
         let uploading = 0;
@@ -686,8 +697,9 @@
             ${shoot ? `
             <p class="section-label">Shoot</p>
             <div class="row">
-                <label>Shoot date <span class="hint">for the weather alert</span><input type="date" name="job_date" value="${esc(project.job_date || '')}"></label>
-                <label>Postcode or place <span class="hint">e.g. SL5 7JX</span><input type="text" name="job_location" maxlength="120" placeholder="SL5 7JX" value="${esc(project.job_location || '')}"></label>
+                <label>Shoot date <span class="hint">${timed ? "shows in the client's portal" : 'for the weather alert'}</span><input type="date" name="job_date" value="${esc(project.job_date || '')}"></label>
+                ${timed ? `<label>Time <span class="hint">shown as you type it</span><input type="text" name="job_time" maxlength="40" placeholder="10:00" value="${esc(project.job_time || '')}"></label>` : ''}
+                <label>Postcode or place <span class="hint">${timed ? 'clients only see the area' : 'e.g. SL5 7JX'}</span><input type="text" name="job_location" maxlength="120" placeholder="SL5 7JX" value="${esc(project.job_location || '')}"></label>
             </div>
             <label class="check"><input type="checkbox" name="auto_emails" ${project.auto_emails === false ? '' : 'checked'}> Automatic emails to this client (payment reminders, review request)</label>
             ` : ''}
@@ -757,6 +769,7 @@
             }
             if (shoot) {
                 row.job_date = String(fd.get('job_date') || '') || null;
+                if (timed) row.job_time = String(fd.get('job_time') || '').trim() || null;
                 row.job_location = String(fd.get('job_location') || '').trim() || null;
                 row.auto_emails = fd.get('auto_emails') === 'on';
             }
@@ -842,7 +855,7 @@
         });
         $('#standard-steps').addEventListener('click', () => {
             if (steps.length && !confirm('Replace the current steps with the standard ones?')) return;
-            steps = STANDARD_STEPS.map((s, i) => ({ ...s, status: i === 0 ? 'current' : 'pending', date: i === 0 ? todayIso() : null }));
+            steps = standardSteps();
             renderSteps();
         });
         renderSteps();
@@ -923,7 +936,7 @@
                     <h3>${esc(l.name)} <span class="status-pill status-${esc(l.status)}">${esc(LEAD_STATUS[l.status] || l.status)}</span> <span class="site-pill site-${esc(l.site || 'ascotvisuals')}">${esc(leadSource(l))}</span></h3>
                     <p><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>${l.phone ? ` · <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>` : ''} · ${esc(prettyDate(l.created_at))}</p>
                     ${what ? `<p>${what}</p>` : ''}
-                    ${(l.channel === 'form' || l.channel === 'email') && l.details ? `<p class="convo-opener">${esc(l.details.length > 120 ? l.details.slice(0, 120) + '…' : l.details)}</p>` : ''}
+                    ${['form', 'email', 'booking'].includes(l.channel) && l.details ? `<p class="convo-opener">${esc(l.details.length > 120 ? l.details.slice(0, 120) + '…' : l.details)}</p>` : ''}
                 </div>
                 <div class="list-actions">
                     ${l.status === 'new' ? `<button class="btn btn-small" type="button" data-lead-replied="${esc(l.id)}">✓ Replied</button>` : ''}
@@ -1212,10 +1225,16 @@
         sb = window.supabase.createClient(window.SITE_CONFIG.supabaseUrl, window.SITE_CONFIG.supabaseAnonKey);
         wireEvents();
         // Shared with add-on scripts such as admin/replies.js.
-        document.dispatchEvent(new CustomEvent('admin:ready', { detail: { sb, state, esc, toast, fail, check, openDrawer, closeDrawer, reload: () => loadAll() } }));
+        document.dispatchEvent(new CustomEvent('admin:ready', { detail: {
+            sb, state, esc, toast, fail, check, openDrawer, closeDrawer, reload: () => loadAll(),
+            makeCode, portalLink, standardSteps, headlineFor,
+            openProject: id => openProjectEditor(state.projects.find(p => p.id === id)),
+            newShoot: day => openProjectEditor(null, null, day),
+            openLead: lead => openLeadViewer(state.leads.find(l => l.id === lead.id) || lead)
+        } }));
         try {
             const saved = localStorage.getItem('admin-tab');
-            if (['gallery', 'projects', 'clients', 'leads', 'automations'].includes(saved)) selectTab(saved);
+            if (['gallery', 'projects', 'calendar', 'clients', 'leads', 'automations'].includes(saved)) selectTab(saved);
         } catch (e) { /* ignore */ }
         sb.auth.onAuthStateChange((event, session) => {
             if (event === 'PASSWORD_RECOVERY') {

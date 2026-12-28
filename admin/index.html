@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="admin.css">
     <link rel="stylesheet" href="replies.css">
     <link rel="stylesheet" href="automations.css">
+    <link rel="stylesheet" href="calendar.css">
 </head>
 <body>
     <!-- Not set up yet -->
@@ -57,6 +58,7 @@
             <nav class="tabs" role="tablist">
                 <button class="tab active" role="tab" data-tab="gallery">Gallery</button>
                 <button class="tab" role="tab" data-tab="projects">Projects</button>
+                <button class="tab" role="tab" data-tab="calendar">Calendar <span class="tab-count" id="calendar-count" hidden></span></button>
                 <button class="tab" role="tab" data-tab="clients">Clients</button>
                 <button class="tab" role="tab" data-tab="leads">Enquiries <span class="tab-count" id="leads-count" hidden></span></button>
                 <button class="tab" role="tab" data-tab="automations">Automations</button>
@@ -101,6 +103,18 @@
                 <div id="project-list" class="list"></div>
             </section>
 
+            <!-- CALENDAR (shoots, date requests from ascotphotography.uk/book/, free days) -->
+            <section id="tab-calendar" class="tab-panel" hidden>
+                <div class="panel-head">
+                    <div>
+                        <h2>Calendar</h2>
+                        <p class="muted">Your shoots, the dates clients have asked for, and the days they can pick. Nothing is booked until you confirm it.</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" id="add-shoot-btn" hidden>+ Add a shoot</button>
+                </div>
+                <div id="calendar-body"><div class="empty">Loading…</div></div>
+            </section>
+
             <!-- CLIENTS -->
             <section id="tab-clients" class="tab-panel" hidden>
                 <div class="panel-head">
@@ -118,7 +132,7 @@
                 <div class="panel-head">
                     <div>
                         <h2>Enquiries</h2>
-                        <p class="muted">People who left their details in the ascotvisuals chat or the dylanalcoy.com contact form. Newest first.</p>
+                        <p class="muted">People who left their details in the ascotvisuals chat or the dylanalcoy.com contact form, or asked for a shoot date. Newest first.</p>
                     </div>
                     <p class="muted" id="chat-usage"></p>
                 </div>
@@ -161,6 +175,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
     <script src="../site-config.js"></script>
     <script src="replies.js"></script>
+    <script src="calendar.js"></script>
     <script src="automations.js"></script>
     <script src="admin.js"></script>
 </body>
