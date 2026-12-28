@@ -371,7 +371,7 @@ async function adminEmail(req: Request): Promise<string | null> {
   const email = String((await r.json())?.email ?? '').toLowerCase();
   if (!email) return null;
   const rows = await db(`admins?select=email&email=ilike.${encodeURIComponent(email)}`);
-  return rows?.length ? email : null;
+  return rows?.some((r: { email: string }) => r.email.toLowerCase() === email) ? email : null;
 }
 
 Deno.serve(async (req) => {
