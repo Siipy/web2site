@@ -293,28 +293,33 @@ begin
 end;
 $$;
 
--- Kept apart from get_project_by_code, so either one can change without touching the other.
+-- Finds the project through get_project_by_code, so any limit on wrong codes there covers this too.
 create or replace function public.get_shoot_by_code(p_code text)
 returns json
-language sql stable security definer set search_path = ''
+language plpgsql volatile security definer set search_path = ''
 as $$
-  select json_build_object(
-    'date', p.job_date,
-    'time', nullif(trim(p.job_time), ''),
-    -- The client's own words usually name the town, where the project may only have the postcode.
-    'area', coalesce(
-      (select public.shoot_area(l.location)
-       from public.shoot_requests r join public.chat_leads l on l.id = r.lead_id
-       where r.project_id = p.id
-         and strpos(replace(lower(l.location), ' ', ''), replace(lower(p.job_location), ' ', '')) > 0
-       limit 1),
-      public.shoot_area(p.job_location)
-    ),
-    'windLimitMph', (select a.wind_limit_mph from public.automation_settings a where a.id = 1)
-  )
-  from public.projects p
-  where upper(p.code) = upper(trim(p_code)) and p.job_date is not null
-  limit 1;
+declare
+  v_code text := public.get_project_by_code(p_code) ->> 'code';
+begin
+  return (
+    select json_build_object(
+      'date', p.job_date,
+      'time', nullif(trim(p.job_time), ''),
+      -- The client's own words usually name the town, where the project may only have the postcode.
+      'area', coalesce(
+        (select public.shoot_area(l.location)
+         from public.shoot_requests r join public.chat_leads l on l.id = r.lead_id
+         where r.project_id = p.id
+           and strpos(replace(lower(l.location), ' ', ''), replace(lower(p.job_location), ' ', '')) > 0
+         limit 1),
+        public.shoot_area(p.job_location)
+      ),
+      'windLimitMph', (select a.wind_limit_mph from public.automation_settings a where a.id = 1)
+    )
+    from public.projects p
+    where p.code = v_code and p.job_date is not null
+  );
+end;
 $$;
 
 -- ---------- Permissions (newer Supabase projects don't grant these by default) ----------
