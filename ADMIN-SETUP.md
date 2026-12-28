@@ -97,6 +97,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 7 (AI reply drafts with quotes):** see **AI reply drafts** below.
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
+- **Delete photos properly:** paste [`supabase/update-delete-photos.sql`](supabase/update-delete-photos.sql) into the SQL Editor and click **Run**. Without it, a photo you remove in the dashboard disappears from the page, but its file stays online. The result lists any files left over from before. Delete those under **Storage > gallery**. New setups already include the rule.
 - **Update 10 (review link):** paste [`supabase/update-10-review-link.sql`](supabase/update-10-review-link.sql) into the SQL Editor and click **Run**. It points the review-request email's **Leave a review** button at your Google review page.
 
 ---

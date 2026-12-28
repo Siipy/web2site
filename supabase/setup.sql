@@ -117,6 +117,10 @@ insert into storage.buckets (id, name, public)
 values ('gallery', 'gallery', true)
 on conflict (id) do nothing;
 
+-- Supabase only deletes a file for someone who is also allowed to see it.
+drop policy if exists "admin sees gallery files" on storage.objects;
+create policy "admin sees gallery files" on storage.objects
+  for select using (bucket_id = 'gallery' and public.is_admin());
 drop policy if exists "admin uploads gallery files" on storage.objects;
 create policy "admin uploads gallery files" on storage.objects
   for insert with check (bucket_id = 'gallery' and public.is_admin());
