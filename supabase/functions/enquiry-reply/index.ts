@@ -223,6 +223,12 @@ function quoteText(q: { items: Row[]; total: number }) {
   return `Quote\n${rows.join('\n')}\nTotal: ${money(q.total)}`;
 }
 
+const CAME_FROM: Record<string, string> = {
+  form: 'contact form',
+  email: 'email to hello@ascotphotography.uk (they already got a short automatic reply)',
+  booking: 'booking page, where they asked for a shoot date (not agreed yet)',
+};
+
 async function writeDraft(lead: Row, settings: Row, instructions = '') {
   if (!OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is missing from Supabase secrets');
   if (!(await takeSlot('ai-drafts', Number(settings.daily_limit) || 30))) throw new Error('Daily AI draft limit reached; it resets at midnight (UTC)');
@@ -231,7 +237,7 @@ async function writeDraft(lead: Row, settings: Row, instructions = '') {
   const transcript = (Array.isArray(lead.transcript) ? lead.transcript : []).slice(-12)
     .map((m: Row) => `${m.role === 'user' ? 'Client' : lead.channel === 'email' ? 'Automatic reply' : 'Website chat'}: ${String(m.content ?? '').slice(0, 600)}`).join('\n');
   const enquiry = [
-    `Came from: ${lead.site === 'dylanalcoy' ? 'dylanalcoy.com' : 'ascotvisuals'} ${lead.channel === 'form' ? 'contact form' : lead.channel === 'email' ? 'email to hello@ascotphotography.uk (they already got a short automatic reply)' : 'website chat'}`,
+    `Came from: ${lead.site === 'dylanalcoy' ? 'dylanalcoy.com' : 'ascotvisuals'} ${CAME_FROM[lead.channel] ?? 'website chat'}`,
     `Name: ${lead.name}`,
     lead.service && `Job type: ${lead.service}`,
     lead.location && `Where: ${lead.location}`,

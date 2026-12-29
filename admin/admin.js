@@ -226,15 +226,36 @@
         return storeBlob(await prepareImage(file, THUMB_SIDE, THUMB_QUALITY), `${fileSlug(file.name)}-cover`);
     }
 
+    // Deletes files this dashboard uploaded. Call it after saving the change that stopped using them:
+    // a file that another photo or project still links to is kept.
     let warnedAboutFiles = false;
-    async function removeUploaded(url) {
-        if (!isUploaded(url)) return;
-        if (s3.owns(url)) return removeS3([s3.keyOf(url)]);
-        const path = decodeURIComponent(url.slice(storagePrefix().length));
-        const { data, error } = await sb.storage.from(BUCKET).remove([path]);
-        // Without permission to see the file, Supabase deletes nothing and gives no error.
-        if (!error && data.length) return;
-        console.warn('Could not remove old file', path, error);
+    async function removeUploaded(urls) {
+        const files = [...new Set(urls)].filter(isUploaded).map(url => {
+            const inS3 = s3.owns(url);
+            const address = inS3 ? s3.keyOf(url) : url.slice(storagePrefix().length);
+            return { inS3, address, name: inS3 ? address : decodeURIComponent(address) };
+        });
+        if (!files.length) return;
+        let saved;
+        try {
+            saved = JSON.stringify([
+                check(await sb.from('gallery_items').select('*')),
+                check(await sb.from('projects').select('*'))
+            ]);
+        } catch (err) {
+            return fail(err, 'Removed here, but the photo file is still online');
+        }
+        const unused = files.filter(f => !saved.includes(f.address) && !saved.includes(f.name));
+        if (unused.length < files.length) toast('The file stays online, because another photo or project still links to it');
+
+        const keys = unused.filter(f => f.inS3).map(f => f.name);
+        if (keys.length) await removeS3(keys);
+        const paths = unused.filter(f => !f.inS3).map(f => f.name);
+        if (!paths.length) return;
+        const { data, error } = await sb.storage.from(BUCKET).remove(paths);
+        // Without permission to see a file, Supabase leaves it there and gives no error.
+        if (!error && data.length === paths.length) return;
+        console.warn('Could not remove old files', paths, error);
         if (!warnedAboutFiles) toast('Removed here, but the photo file may still be online. Run supabase/update-delete-photos.sql (see ADMIN-SETUP.md)', true);
         warnedAboutFiles = true;
     }
@@ -515,7 +536,7 @@
                 check(await sb.from('gallery_items').update(row).eq('id', item.id));
                 toast(`Saved "${title}"`);
             }
-            await Promise.all(oldFiles.filter(Boolean).map(removeUploaded));
+            await removeUploaded(oldFiles);
             await loadAll();
         });
 
@@ -540,7 +561,7 @@
             if (!confirm(`Delete "${item.title}" from the gallery? This can't be undone.`)) return;
             try {
                 check(await sb.from('gallery_items').delete().eq('id', item.id));
-                await Promise.all([removeUploaded(item.src), removeUploaded(item.thumbnail)]);
+                await removeUploaded([item.src, item.thumbnail]);
                 closeDrawer();
                 toast(`Deleted "${item.title}"`);
                 await loadAll();
@@ -619,7 +640,7 @@
                 } else {
                     const thumbnail = await storeBlob(small, `${slug}-cover`);
                     check(await sb.from('gallery_items').update({ thumbnail }).eq('id', item.id));
-                    await removeUploaded(item.thumbnail);
+                    await removeUploaded([item.thumbnail]);
                 }
                 done++;
             } catch (err) {
@@ -928,7 +949,7 @@
             else check(await sb.from('projects').update(row).eq('id', project.id));
             if (extras) {
                 const kept = new Set(delivery.map(d => d.src));
-                for (const d of originalDelivery) if (d.src && !kept.has(d.src)) { await removeUploaded(d.src); await removeUploaded(d.thumb); }
+                await removeUploaded(originalDelivery.filter(d => d.src && !kept.has(d.src)).flatMap(d => [d.src, d.thumb]));
                 const keptKeys = new Set(deliveryKeys(delivery));
                 drawerDiscard = null;
                 await removeS3([...newKeys, ...deliveryKeys(originalDelivery)].filter(k => !keptKeys.has(k)));
@@ -1096,7 +1117,7 @@
                 await removeS3(deliveryKeys(files));
                 closeDrawer();
                 toast(`Deleted ${project.title}`);
-                await Promise.all(originalDelivery.flatMap(d => [d.src, d.thumb]).map(removeUploaded));
+                await removeUploaded(originalDelivery.flatMap(d => [d.src, d.thumb]));
                 await loadAll();
             } catch (err) {
                 fail(err, 'Could not delete');
