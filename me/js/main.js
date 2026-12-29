@@ -145,9 +145,10 @@ addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY;
 addEventListener('touchmove', e => { const q = e.touches[0]; mouse.x = q.clientX; mouse.y = q.clientY; mouse.seen = performance.now(); }, { passive: true });
 const diver = { x: 0, d: 0 };
 function pose(t, dt, deep, q) {
-  const c = sea.cam, sx = W > 760 ? W * .60 : W * .56;
+  const c = sea.cam, sx = W > 760 ? Math.max(W * .60, Math.max(...words.map(r => r[2])) + 24 + M * 1.25) : W * .56;   // beside the words, not over them
   diver.d = clamp(deep, q > 0 ? .45 : .9, 29.4); diver.x = c.x + (sx - W / 2) / M;
   const idle = performance.now() - mouse.seen > 5000, tx = idle ? diver.x + 2.2 + 1.1 * Math.sin(t * .35) : c.x + (mouse.x - W / 2) / M, td = idle ? diver.d + 1.4 + .8 * Math.sin(t * .27 + 1) : c.d + mouse.y / M;
+  if (Math.hypot(tx - sea.aim.x, td - sea.aim.d) > 6) { sea.aim.x = tx; sea.aim.d = td; }       // after a jump
   const k = 1 - Math.exp(-dt * 7), b = sea.behind(sea.aim.x, sea.aim.d); sea.aim.x += (tx - sea.aim.x) * k; sea.aim.d += (td - sea.aim.d) * k; sea.aim.y += ((b ?? 5) - sea.aim.y) * (1 - Math.exp(-dt * 5));
   const D = sea.diver; if (D) { D.scale = W > 760 ? 1 : .82; D.update(dt, t, diver.x, diver.d + .05 * Math.sin(t * .8), sea.aim); sea.hand = D.hand; }
   sea.power = D ? smooth(11, 14, deep) : 0;

@@ -54,7 +54,7 @@ void main(){
       float y=(1.-clamp((k-.251)/.749,0.,1.))*27.-9.; vec3 alb=lin(texture(uColour,uv).rgb), B=texture(uShape,uv).rgb;
       vec2 nxy=B.xy*2.-1.; vec3 n=vec3(nxy,-sqrt(max(.02,1.-dot(nxy,nxy)))); float L=B.z*B.z*1.05;
       float ca=vn(vec2(X*1.9+uT*.22,y*2.2-uT*.18))*vn(vec2(X*2.6-uT*.27,y*2.4+4.+uT*.2));
-      vec3 lit=ambient(alb,d)*(1.-.34*smoothstep(.45,.8,alb.g))*(pow(L,1.15)*1.22+.03)*(1.+1.5*smoothstep(.18,.5,ca)*exp(-max(d-9.,0.)*.12)*max(n.y,0.))+alb*torch(vec3(X,-d,y),n,L);
+      vec3 lit=ambient(alb,d)*(1.-.34*smoothstep(.45,.8,alb.g))*(pow(L,1.15)*1.22+.03)*(1.+1.5*smoothstep(.18,.5,ca)*exp(-max(d-9.,0.)*.12)*max(n.y,0.))+alb*(1.-.55*smoothstep(.42,.8,alb.g))*torch(vec3(X,-d,y),n,L);
       float far=max(y-6.,0.), fog=1.-exp(-max(y+1.5,0.)*.047-far*far*.013); col=mix(col,mix(tone(lit),V,fog),m);
     }
   }
