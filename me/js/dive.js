@@ -2,7 +2,7 @@
 // daylight fades by the real absorption of each colour, the torch puts it back.
 import { program, FULLSCREEN, texture, upload, image, clamp, lerp, smooth, reduced } from './gl.js';
 
-export const REEF = { x: -12, d: 13.2, w: 24, h: 19.8 };   // metres covered by the reef picture
+export const REEF = { x: -12, d: 13.2, w: 24, h: 19.8 }; // metres covered by the reef picture
 
 export const WATER = `
 const vec3 KD=vec3(.205,.050,.030);                               // loss per metre: red, green, blue
@@ -77,32 +77,84 @@ void main(){
 
 export class Dive {
   constructor(gl) {
-    this.gl = gl; this.prog = program(gl, FULLSCREEN, FS);
-    this.tex = { colour: texture(gl), shape: texture(gl), depth: texture(gl, { mono: true }), soft: texture(gl, { mono: true }) }; this.on = 0;
-    this.cam = { x: 0, d: 0 }; this.hand = [0, 0, -.6]; this.aim = { x: 0, d: 0, y: 3 }; this.power = 0;
+    this.gl = gl;
+    this.prog = program(gl, FULLSCREEN, FS);
+    this.tex = { colour: texture(gl), shape: texture(gl), depth: texture(gl, { mono: true }), soft: texture(gl, { mono: true }) };
+    this.on = 0;
+    this.cam = { x: 0, d: 0 };
+    this.hand = [0, 0, -0.6];
+    this.aim = { x: 0, d: 0, y: 3 };
+    this.power = 0;
   }
   async load(big) {
     const [c, s, d] = await Promise.all(['colour', 'shape', 'depth'].map(n => image(`img/reef${big ? '' : '-s'}-${n}`)));
-    const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), cv = sheet(480, 396), x = cv.getContext('2d', { willReadFrequently: true });
-    x.drawImage(d, 0, 0, cv.width, cv.height); this.map = { w: cv.width, h: cv.height, px: x.getImageData(0, 0, cv.width, cv.height).data };
-    const m = sheet(260, 214), mx = m.getContext('2d'); mx.filter = 'blur(1.2px)'; mx.drawImage(d, 0, 0, 260, 214); upload(this.gl, this.tex.soft, m);
-    for (const [n, b] of [['colour', c], ['shape', s], ['depth', d]]) { upload(this.gl, this.tex[n], b); b.close(); await new Promise(r => setTimeout(r, 30)); }
+    const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }),
+      cv = sheet(480, 396),
+      x = cv.getContext('2d', { willReadFrequently: true });
+    x.drawImage(d, 0, 0, cv.width, cv.height);
+    this.map = { w: cv.width, h: cv.height, px: x.getImageData(0, 0, cv.width, cv.height).data };
+    const m = sheet(260, 214),
+      mx = m.getContext('2d');
+    mx.filter = 'blur(1.2px)';
+    mx.drawImage(d, 0, 0, 260, 214);
+    upload(this.gl, this.tex.soft, m);
+    for (const [n, b] of [
+      ['colour', c],
+      ['shape', s],
+      ['depth', d],
+    ]) {
+      upload(this.gl, this.tex[n], b);
+      b.close();
+      await new Promise(r => setTimeout(r, 30));
+    }
     this.ready = true;
   }
   // distance behind the diver of whatever is at x, depth (null in open water)
   behind(x, d) {
-    if (!this.map) return null; const { w, h, px } = this.map, i = Math.floor((x - REEF.x) / REEF.w * w), j = Math.floor((d - REEF.d) / REEF.h * h);
-    if (i < 0 || j < 0 || i >= w || j >= h) return null; const c = px[(j * w + i) * 4] / 255; return c < .22 ? null : (1 - clamp((c - .251) / .749)) * 27 - 9;
+    if (!this.map) return null;
+    const { w, h, px } = this.map,
+      i = Math.floor(((x - REEF.x) / REEF.w) * w),
+      j = Math.floor(((d - REEF.d) / REEF.h) * h);
+    if (i < 0 || j < 0 || i >= w || j >= h) return null;
+    const c = px[(j * w + i) * 4] / 255;
+    return c < 0.22 ? null : (1 - clamp((c - 0.251) / 0.749)) * 27 - 9;
   }
-  uniforms(u, W, H, M, dpr, t) {      // shared by everything drawn under water
-    const gl = this.gl; gl.uniform2f(u.uRes, W * dpr, H * dpr); gl.uniform2f(u.uCam, this.cam.x, this.cam.d); gl.uniform1f(u.uM, M * dpr); gl.uniform1f(u.uT, t);
-    gl.uniform4f(u.uTorch, this.aim.x, this.aim.d, this.aim.y, .955); gl.uniform3f(u.uHand, ...this.hand); gl.uniform1f(u.uOn, this.power);
+  uniforms(u, W, H, M, dpr, t) {
+    // shared by everything drawn under water
+    const gl = this.gl;
+    gl.uniform2f(u.uRes, W * dpr, H * dpr);
+    gl.uniform2f(u.uCam, this.cam.x, this.cam.d);
+    gl.uniform1f(u.uM, M * dpr);
+    gl.uniform1f(u.uT, t);
+    gl.uniform4f(u.uTorch, this.aim.x, this.aim.d, this.aim.y, 0.955);
+    gl.uniform3f(u.uHand, ...this.hand);
+    gl.uniform1f(u.uOn, this.power);
   }
   draw(W, H, M, dpr, t) {
-    const { gl, prog: { p, u }, tex } = this; gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-    [['uColour', tex.colour], ['uShape', tex.shape], ['uDepth', tex.depth], ['uSoft', tex.soft]].forEach(([n, x], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.uniform1i(u[n], i); });
-    this.on = clamp(this.on + (this.ready ? .05 : 0)); this.uniforms(u, W, H, M, dpr, t);
-    gl.uniform4f(u.uWin, REEF.x, REEF.d, REEF.w, REEF.h); gl.uniform1f(u.uReady, this.on); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const {
+      gl,
+      prog: { p, u },
+      tex,
+    } = this;
+    gl.useProgram(p);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.DEPTH_TEST);
+    [
+      ['uColour', tex.colour],
+      ['uShape', tex.shape],
+      ['uDepth', tex.depth],
+      ['uSoft', tex.soft],
+    ].forEach(([n, x], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, x.t);
+      gl.uniform1i(u[n], i);
+    });
+    this.on = clamp(this.on + (this.ready ? 0.05 : 0));
+    this.uniforms(u, W, H, M, dpr, t);
+    gl.uniform4f(u.uWin, REEF.x, REEF.d, REEF.w, REEF.h);
+    gl.uniform1f(u.uReady, this.on);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
 
@@ -114,6 +166,20 @@ void main(){ vec2 p=gl_FragCoord.xy/uRes; float w=uRes.x/uRes.y, h=uAlt+(p.y-.5)
   vec2 q=vec2(p.x*w*2.1+uT*.012,p.y*2.6+uAlt*.10); float n=fbm(q*vec2(1.,1.5)+fbm(q*2.)*.5), k=smoothstep(.56,.80,n)*smoothstep(4.,30.,uAlt)*(1.-smoothstep(96.,122.,uAlt)); float s=fbm(q*vec2(1.,1.5)+vec2(.10,-.16)+fbm(q*2.)*.5); c=mix(c,mix(vec3(.80,.90,.94),vec3(1.),clamp((n-s)*3.5+.65,0.,1.)),k*.9);
   c+=(hash(gl_FragCoord.xy)-.5)*.006; o=vec4(c,1.); }`;
 export class Sky {
-  constructor(gl) { this.gl = gl; this.prog = program(gl, FULLSCREEN, SKY); }
-  draw(W, H, dpr, t, alt) { const { gl, prog: { p, u } } = this; gl.useProgram(p); gl.disable(gl.BLEND); gl.uniform2f(u.uRes, W * dpr, H * dpr); gl.uniform1f(u.uT, t); gl.uniform1f(u.uAlt, alt); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  constructor(gl) {
+    this.gl = gl;
+    this.prog = program(gl, FULLSCREEN, SKY);
+  }
+  draw(W, H, dpr, t, alt) {
+    const {
+      gl,
+      prog: { p, u },
+    } = this;
+    gl.useProgram(p);
+    gl.disable(gl.BLEND);
+    gl.uniform2f(u.uRes, W * dpr, H * dpr);
+    gl.uniform1f(u.uT, t);
+    gl.uniform1f(u.uAlt, alt);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
 }
