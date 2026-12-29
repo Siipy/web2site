@@ -26,6 +26,12 @@ vec3 torch(vec3 S,vec3 n,float ao){
 }
 `;
 
+// Fades things out where the page's words are.
+export const KEEP = `
+uniform vec4 uKeep[5];
+float clearOf(float soft){ float k=1.; vec2 s=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y); for(int i=0;i<5;i++) k*=smoothstep(0.,1.,length(max(max(uKeep[i].xy-s,s-uKeep[i].zw),0.))/(uM*soft)+.08); return k; }
+`;
+
 const FS = `
 uniform vec2 uRes,uCam; uniform float uM,uT,uHi; uniform sampler2D uColour,uShape,uDepth,uSoft; uniform vec4 uWin; uniform float uReady,uAir;
 out vec4 o;

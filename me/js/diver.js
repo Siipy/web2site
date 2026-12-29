@@ -1,18 +1,18 @@
 // The diver and the bubbles.
 import { program, clamp, lerp } from './gl.js';
 import { MeshPass, rot, apply } from './mesh.js';
-import { WATER } from './dive.js';
+import { WATER, KEEP } from './dive.js';
 
 const FS = `
-in vec3 vS,vN,vC; in float vA,vG; out vec4 o; uniform vec2 uRes,uCam; uniform float uM,uT; uniform float uAir;
-${WATER}
+in vec3 vS,vN,vC; in float vA,vG; out vec4 o; uniform vec2 uRes,uCam; uniform float uM,uT,uGhost;
+${WATER}${KEEP}
 void main(){
   vec3 n=normalize(vN); if(n.y>.35) n=-n; float d=max(-vS.z,0.), up=n.z; vec3 alb=lin(vC);
   float ca=vn(vec2(vS.x*2.6+uT*.35,vS.y*3.+vS.z*1.5-uT*.3))*vn(vec2(vS.x*3.4-uT*.4,vS.y*3.+4.+uT*.3)); 
   vec3 E=ambient(alb,d)*(vA*(.42+.80*max(up,0.)+.20*n.x*-.4)+.05)*(1.+2.2*smoothstep(.16,.45,ca)*max(up,0.)*exp(-d*.16));
   vec3 S=vec3(vS.x,-d,vS.y), N=vec3(n.x,n.z,n.y); vec3 T=torch(S,N,vA);
   vec3 c=E+alb*T; vec3 h=normalize(vec3(-.25,-1.,1.1)); c+=daylight(d)*pow(max(dot(n,h),0.),mix(10.,70.,vG))*vG*.55*vA; c+=T*pow(max(-n.y,0.),30.)*vG*.12;
-  float fr=pow(1.-clamp(-n.y,0.,1.),3.)*(.35+.65*max(up,0.)); vec3 q=tone(c); q=mix(q,veil(max(d-7.,0.)),fr*.42*vA); o=vec4(mix(q,veil(d),.09),1.);
+  float fr=pow(1.-clamp(-n.y,0.,1.),3.)*(.35+.65*max(up,0.)); vec3 q=tone(c); q=mix(q,veil(max(d-7.,0.)),fr*.42*vA); o=vec4(mix(q,veil(d),.09),mix(1.,.22+.78*clearOf(.18),uGhost));
 }`;
 
 const BUBBLE_VS = `
@@ -56,7 +56,11 @@ export class Diver {
   }
   draw(sea, W, H, M, dpr, t) {
     const { gl, pass, bub: B } = this, sx = 2 * M / W, sy = 2 * M / H; gl.useProgram(pass.prog.p); sea.uniforms(pass.prog.u, W, H, M, dpr, t);
-    pass.draw(this.mesh, { bones: this.bones, turn: this.turn, at: [this.x, 0, -this.d], view: [sx, sy, -sea.cam.x * sx, 1 + sea.cam.d * sy] });
+    // on a phone the words run right across, so the diver fades behind them: depth first, then colour, or the far side shows through
+    const pose = { bones: this.bones, turn: this.turn, at: [this.x, 0, -this.d], view: [sx, sy, -sea.cam.x * sx, 1 + sea.cam.d * sy] }, ghost = W <= 760, u = pass.prog.u;
+    gl.uniform1f(u.uGhost, ghost ? 1 : 0); gl.uniform4fv(u.uKeep, sea.keep);
+    if (ghost) { gl.colorMask(false, false, false, false); pass.draw(this.mesh, pose); gl.colorMask(true, true, true, true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL); } else gl.disable(gl.BLEND);
+    pass.draw(this.mesh, pose); gl.depthFunc(gl.LESS);
     gl.useProgram(B.p.p); sea.uniforms(B.p.u, W, H, M, dpr, t); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(B.vao); gl.bindBuffer(gl.ARRAY_BUFFER, B.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, B.data); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, B.n); gl.bindVertexArray(null);
   }
 }

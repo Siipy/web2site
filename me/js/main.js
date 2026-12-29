@@ -58,7 +58,7 @@ $('.menu a[href="#diving"]').addEventListener('click', e => {
 });
 
 function drawLabels(map, p, now) {
-  const o = 1 - smooth(.10, .34, p), show = o > .001; el.svg.style.opacity = o; el.svg.style.visibility = show ? '' : 'hidden';
+  const o = 1 - (W / H < .9 ? smooth(.01, .10, p) : smooth(.10, .34, p)), show = o > .001; el.svg.style.opacity = o; el.svg.style.visibility = show ? '' : 'hidden';
   const a = map.toScreen(BANGKOK), b = map.toScreen(ASCOT), wide = W > 760;
   const g = map.toScreen(GULF); at(el.gulf, g[0] - el.gulf.offsetWidth / 2, g[1] - 20, smooth(.62, .8, p) * (1 - smooth(.97, 1, p)));
   if (show) {
@@ -106,18 +106,18 @@ function frame(now) {
     map.frame(W, H, p); map.draw(now, dpr); drawLabels(map, p, now);
   } else { hide(); if (c.d < 1 && q > 0) air.draw(W, H, dpr, t, alt); }
   if (c.d > -H / M - 1) {
-    const deep = c.d + H * .46 / M; c.x = drift(deep); pose(t, dt, deep, q);
-    sea.draw(W, H, M, dpr, t); sea.fish.draw(sea, W, H, M, dpr, t, dt, clear(y)); sea.diver?.draw(sea, W, H, M, dpr, t);
+    const deep = c.d + H * .46 / M; c.x = drift(deep); sea.keep = clear(y); pose(t, dt, deep, q);
+    sea.draw(W, H, M, dpr, t); sea.fish.draw(sea, W, H, M, dpr, t, dt); sea.diver?.draw(sea, W, H, M, dpr, t);
   }
   if (q > .1 && !drone) { drone = {}; import('./quad.js').then(m => m.Quad.create(gl)).then(d => { drone = d; }); }
-  if (drone?.body && q > .44) {                                  // the quad takes over once we're out of the water
-    const k = smooth(.46, .80, q), wide = W > 760, px = Math.min(W * (wide ? .15 : .21), H * .24), mx = clamp((mouse.x - W * .6) / W, -.6, .6), my = clamp((mouse.y - H * .4) / H, -.5, .5);
+  if (drone?.body && q > .42) {                                  // the quad takes over once we're out of the water
+    const k = smooth(.42, .78, q), wide = W > 760, px = Math.min(W * (wide ? .15 : .21), H * .24), mx = clamp((mouse.x - W * .6) / W, -.6, .6), my = clamp((mouse.y - H * .4) / H, -.5, .5);
     const lean = [.42 + my * .5 - (1 - k) * .3, mx * .7 + .05 * Math.sin(t * 1.3)], turn = lean3(lean, -2.3 + mx * .5);
     drone.draw({ turn, at: [W * (wide ? .20 : .04) / 100, 0, (H * lerp(-.85, wide ? .10 : .16, k) + 7 * Math.sin(t * 1.6)) / 100], s: px / 100, view: [200 / W, 200 / H, 0, 0], dt });
   }
   notes(c.d + H * .46 / M, q, alt, now);
 }
-// where the words are on screen right now, for the fish
+// where the words are on screen right now, for the fish and the diver
 const keep = new Float32Array(20), clear = y => { words.forEach((r, i) => i < 5 && keep.set([r[0] * dpr, (r[1] - y) * dpr, r[2] * dpr, (r[3] - y) * dpr], i * 4)); return keep; };
 // pitch and roll as seen by the camera, on top of a heading
 const lean3 = ([p, r], yaw) => { const cp = Math.cos(p), sp = Math.sin(p), cr = Math.cos(r), sr = Math.sin(r), cy = Math.cos(yaw), sy = Math.sin(yaw), m = [[cr, 0, sr], [sp * sr, cp, -sp * cr], [-cp * sr, sp, cp * cr]]; return m.flatMap(([a, b, c]) => [a * cy + b * sy, -a * sy + b * cy, c]); };
@@ -133,7 +133,7 @@ function notes(deep, q, alt, now) {
     comp.n.textContent = d.toFixed(1); comp.s.textContent = stopping ? `Stop ${Math.floor(comp.stop / 60)}:${String(Math.floor(comp.stop % 60)).padStart(2, '0')}` : q > 0 && d <= 3.4 ? (comp.stop > 0 ? 'Stop skipped' : 'Stop done') : `Red light left: ${red >= 10 ? red.toFixed(0) : red >= 1 ? red.toFixed(1) : red >= .1 ? red.toFixed(1) : 'none'}${red >= .1 ? '%' : ''}`;
   }
   comp.t = now;
-  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(.385, .42, q)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + '\u00a0m';
+  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(-.02, .10, -sea.cam.d * M / H)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + '\u00a0m';
 }
 
 // ---- the dive -----------------------------------------------------------------
