@@ -2,6 +2,7 @@
 import { clamp, lerp, smooth, reduced } from './gl.js';
 import { Dive, Sky } from './dive.js';
 import { Diver } from './diver.js';
+import { Fish } from './fish.js';
 import { loadMesh } from './mesh.js';
 import { ReliefMap, project, BANGKOK, ASCOT, GULF, sunAltitude } from './map.js';
 
@@ -63,7 +64,7 @@ if (gl) {
   map = new ReliefMap(gl, TINY);
   const big = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1300 && innerWidth > 700;
   map.load('img/', big);
-  sea = new Dive(gl); air = new Sky(gl); sea.load('img/', big);
+  sea = new Dive(gl); air = new Sky(gl); sea.load('img/', big); sea.fish = new Fish(gl);
   loadMesh(gl, 'img/diver.mesh').then(m => { sea.diver = new Diver(gl, m); });
 }
 export const state = { get W() { return W; }, get H() { return H; }, get M() { return M; }, get tops() { return tops; }, map, sea, gl };
@@ -86,7 +87,7 @@ function frame(now) {
   } else { hide(); if (c.d < 1 && q > 0) air.draw(W, H, dpr, t, alt); }
   if (c.d > -H / M - 1) {
     const deep = c.d + H * .46 / M; c.x = drift(deep); pose(t, dt, deep, q);
-    sea.draw(W, H, M, dpr, t); sea.diver?.draw(sea, W, H, M, dpr, t);
+    sea.draw(W, H, M, dpr, t); sea.fish.draw(sea, W, H, M, dpr, t, dt); sea.diver?.draw(sea, W, H, M, dpr, t);
   }
   if (q > .1 && !drone) { drone = {}; import('./quad.js').then(m => m.Quad.create(gl)).then(d => { drone = d; }); }
   if (drone?.body && q > .44) {                                  // the quad takes over once we're out of the water
@@ -110,13 +111,13 @@ function notes(deep, q, alt, now) {
     comp.n.textContent = d.toFixed(1); comp.s.textContent = stopping ? `Stop ${Math.floor(comp.stop / 60)}:${String(Math.floor(comp.stop % 60)).padStart(2, '0')}` : q > 0 && d <= 3.4 ? (comp.stop > 0 ? 'Stop skipped' : 'Stop done') : `Red light left: ${red >= 10 ? red.toFixed(0) : red >= 1 ? red.toFixed(1) : red >= .1 ? red.toFixed(1) : 'none'}${red >= .1 ? '%' : ''}`;
   }
   comp.t = now;
-  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(.46, .52, q)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + '\u00a0m';
+  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(.385, .42, q)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + '\u00a0m';
 }
 
 // ---- the dive -----------------------------------------------------------------
 // where the camera drifts sideways on the way down: [depth, x]
-const DRIFT = [[0, -1.5], [23, -1.5], [26, -.9], [30, -1.9]];
-const drift = d => { let i = DRIFT.findIndex(q => q[0] > d); if (i < 0) i = DRIFT.length - 1; if (!i) return DRIFT[0][1]; const [a, b] = [DRIFT[i - 1], DRIFT[i]]; return lerp(a[1], b[1], smooth(a[0], b[0], d)); };
+const DRIFT = [[0, -1.5], [23, -1.5], [26, -.9], [30, -1.9]], DRIFT_NARROW = [[0, -1.5], [16.5, -1.5], [20.5, .25], [24, .25], [27, -.4], [30, -1.3]];
+const drift = d => { const T = W > 760 ? DRIFT : DRIFT_NARROW; let i = T.findIndex(q => q[0] > d); if (i < 0) i = T.length - 1; if (!i) return T[0][1]; const [a, b] = [T[i - 1], T[i]]; return lerp(a[1], b[1], smooth(a[0], b[0], d)); };
 const mouse = { x: 0, y: 0, seen: -1e9 };
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = performance.now(); }, { passive: true });
 addEventListener('touchmove', e => { const q = e.touches[0]; mouse.x = q.clientX; mouse.y = q.clientY; mouse.seen = performance.now(); }, { passive: true });
