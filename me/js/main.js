@@ -135,4 +135,5 @@ requestAnimationFrame(frame);
 // ---- further down the page, loaded when it gets close ---------------------------
 const near = (sel, fn) => { const e = $(sel); if (!e) return; new IntersectionObserver((r, o) => { if (r[0].isIntersecting) { o.disconnect(); fn(e); } }, { rootMargin: '900px 0px' }).observe(e); };
 near('#guess', e => import('./guess.js').then(m => m.start(e)));
+near('#staff', e => import('./music.js').then(m => m.start(e)));
 near('#quad', e => import('./quad.js').then(m => m.hangar(e)));
