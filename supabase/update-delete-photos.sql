@@ -1,5 +1,6 @@
 -- ============================================================
---  Update: photos you remove in the dashboard are really deleted.
+--  Update: photos you remove in the dashboard are really deleted, and the buttons in the
+--  Automations tab work on newer Supabase projects.
 --  Paste this whole file into Supabase > SQL Editor > New query and press Run.
 --  It is safe to run more than once.
 -- ============================================================
@@ -9,6 +10,10 @@
 drop policy if exists "admin sees gallery files" on storage.objects;
 create policy "admin sees gallery files" on storage.objects
   for select using (bucket_id = 'gallery' and public.is_admin());
+
+-- Preview, Run and Test in the Automations tab check that your login is on this list. Newer Supabase
+-- projects need that allowed in so many words, or the buttons say "permission denied for table admins".
+grant select on public.admins to service_role;
 
 -- Lists the files left behind: ones that no gallery item or project uses any more.
 -- Delete them in Storage > gallery. An empty list means there's nothing to do.

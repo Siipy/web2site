@@ -62,7 +62,7 @@ create table if not exists public.projects (
 -- Let the website talk to these tables (the rules below still decide what each person may do).
 grant select on public.gallery_items to anon;
 grant select, insert, update, delete on public.gallery_items, public.clients, public.projects to authenticated;
-grant select on public.admins to authenticated;
+grant select on public.admins to authenticated, service_role;
 
 -- ---------- Security rules ----------
 alter table public.admins        enable row level security;
