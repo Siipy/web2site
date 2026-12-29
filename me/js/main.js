@@ -46,7 +46,10 @@ menuBtn.onclick = () => openMenu(!menu.classList.contains('open'));
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { openMenu(false); menuBtn.focus(); } });
 addEventListener('pointerdown', e => { if (!menu.contains(e.target)) openMenu(false); });
 menu.addEventListener('click', e => { if (e.target.closest('ul a')) openMenu(false); });
-const away = () => menu.classList.toggle('away', scrollY > innerHeight * .5); away(); addEventListener('scroll', away, { passive: true });
+// Past the first screen it's one button, which gets out of the way going down and comes back going up.
+let was = scrollY;
+const away = () => { const y = scrollY, far = y > innerHeight * .5; menu.classList.toggle('away', far); if (Math.abs(y - was) > 6) { menu.classList.toggle('tuck', far && y > was && !menu.contains(document.activeElement)); if (y !== was && menu.classList.contains('open')) openMenu(false); was = y; } };
+away(); addEventListener('scroll', away, { passive: true });
 // The way down to the dive is worth seeing, so go there slowly. Everything else jumps.
 $('.menu a[href="#diving"]').addEventListener('click', e => {
   if (reduced || !gl || scrollY > tops.dive) return; e.preventDefault(); const a = scrollY, b = tops.dive - H * .12, t0 = performance.now(), T = 3800 * (b - a) / b; let stop = false;

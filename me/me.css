@@ -24,7 +24,9 @@ main,.menu{position:relative;z-index:1}
 .menu a{text-decoration:none;text-shadow:0 0 12px #0a2a4c,0 0 3px #0a2a4c}
 .menu a:hover{text-decoration:underline;text-underline-offset:4px}
 .menu button{display:none;font:700 17px/1 Head,sans-serif;color:var(--ink);background:var(--snow);border:0;border-radius:4px;padding:12px 15px;margin:-10px 0 0 auto;box-shadow:0 2px 14px #0210263d;cursor:pointer}
-.menu.away button{display:block}
+.menu.away button{display:block;transition:transform .25s}
+.menu.tuck button{transform:translateY(-70px)}
+.menu button:focus-visible{transform:none}
 .menu.away .site{display:none}
 .menu.away ul,.menu.open ul{position:absolute;right:var(--edge);top:62px;flex-direction:column;gap:0;background:var(--snow);color:var(--ink);padding:8px 0;border-radius:4px;min-width:180px;box-shadow:0 8px 34px #0210264d;font-size:18px}
 .menu.away ul{display:none}
@@ -92,9 +94,14 @@ h3{font-size:clamp(30px,4.1vw,62px);line-height:1;letter-spacing:-.015em;margin-
 .camera,.homes,.music,.building,.projects,.contact{position:relative;z-index:2}
 .camera{background:#bfe3ea;padding:clamp(40px,8vw,120px) 0 clamp(60px,9vw,140px)}
 .guess{margin-top:clamp(40px,6vw,90px)}
-.guess-top p{max-width:32em}.photos{list-style:none;padding:0 var(--edge);margin:32px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
-.photos[hidden]{display:none}
-.photos img{width:100%;height:auto;display:block}
+.guess-top p{max-width:32em}
+.photos{list-style:none;padding:0;margin:clamp(24px,3vw,44px) 0 0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,2.6vw,44px) 6px}
+.photos li:first-child{grid-column:1/-1}
+.photos p{padding:.5em var(--edge) 0}
+@media (max-width:760px){.photos{grid-template-columns:1fr}}
+.swap{display:block;margin:20px var(--edge) 0;padding:6px 0;background:none;border:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.photos[hidden],.game[hidden]{display:none}
+.photos img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
 .game{position:relative;margin-top:clamp(24px,3vw,44px);height:min(88vh,56.25vw);background:#0b1e3a;overflow:hidden}
 .game .shot,.game .shot picture{position:absolute;inset:0}
 .game .shot img{width:100%;height:100%;object-fit:cover;display:block}
@@ -154,7 +161,7 @@ h3{font-size:clamp(30px,4.1vw,62px);line-height:1;letter-spacing:-.015em;margin-
 .projects ul{list-style:none;padding:0;margin-top:clamp(28px,4vw,56px);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,52px)}
 .projects b{font-size:clamp(24px,2vw,32px);line-height:1.1}
 .projects li p{margin-top:.5em}
-.contact{background:#e4442e;color:var(--snow);padding:clamp(56px,8vw,120px) 0 clamp(36px,4vw,60px)}
+.contact{background:#c93621;color:var(--snow);padding:clamp(56px,8vw,120px) 0 clamp(36px,4vw,60px)}
 .mail{font:700 clamp(28px,6.6vw,112px)/1 Head,sans-serif;letter-spacing:-.025em;margin-bottom:.5em}
 .mail a{text-decoration-thickness:.06em;text-underline-offset:.12em}
 .credits{font-size:14px;line-height:1.5;max-width:62em;margin-top:clamp(48px,7vw,110px);opacity:.92}

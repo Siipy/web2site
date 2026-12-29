@@ -49,10 +49,13 @@ class World {                               // pan, zoom, labels and pins on a p
 }
 
 export function start(root) {
-  const items = [...root.querySelectorAll('.photos li')].map(li => ({ at: li.dataset.at.split(',').map(Number), img: li.querySelector('img'), text: li.querySelector('p').innerHTML }));
-  root.querySelector('.photos').hidden = true; root.classList.add('playing');
+  const items = [...root.querySelectorAll('.photos li')].map(li => ({ at: li.dataset.at.split(',').map(Number), li, img: li.querySelector('img'), text: li.querySelector('p').innerHTML }));
+  const list = root.querySelector('.photos'); list.hidden = true;
   const game = el('div', 'game', `<div class="shot"></div><p class="round" aria-live="polite"></p><div class="panel"><canvas class="world" tabindex="0" role="application" aria-label="World map. Click to place your pin, or use the arrow keys, plus, minus and Enter."></canvas><div class="zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div><div class="verdict" aria-live="polite"></div><button type="button" class="go" disabled></button></div>`);
-  root.append(game); const $ = s => game.querySelector(s), shot = $('.shot'), go = $('.go'), verdict = $('.verdict'), round = $('.round'); let i = 0, total = 0, guess = null, state = 'guess';
+  const swap = el('button', 'swap', 'Just show me the photos'); swap.type = 'button'; root.append(game, swap);
+  // the same photos without the game: every picture back in the list, with its caption
+  swap.onclick = () => { const off = list.hidden; if (off) items.forEach(p => p.li.prepend(p.img.closest('picture') || p.img)); list.hidden = !off; game.hidden = off; swap.textContent = off ? 'Play the game instead' : 'Just show me the photos'; if (!off) { i = 0; total = 0; show(); } root.scrollIntoView({ block: 'start' }); };
+  const $ = s => game.querySelector(s), shot = $('.shot'), go = $('.go'), verdict = $('.verdict'), round = $('.round'); let i = 0, total = 0, guess = null, state = 'guess';
   const map = new World($('.world'), p => { guess = p; go.disabled = false; go.textContent = 'Guess'; }); map.load(); const [zi, zo] = game.querySelectorAll('.zoom button'); zi.onclick = () => map.zoom(1.7); zo.onclick = () => map.zoom(1 / 1.7);
   const show = () => { state = 'guess'; guess = null; const p = items[i]; p.img.loading = 'eager'; shot.replaceChildren(p.img.closest('picture') || p.img); game.classList.remove('done', 'end'); verdict.innerHTML = ''; round.textContent = `Photo ${i + 1} of ${items.length}`; go.textContent = 'Put a pin on the map'; go.disabled = true; map.pins = []; map.locked = false; map.fitTo = null; map.s = 0; map.x = .53; map.y = .22; map.size(); const n = items[i + 1]; if (n) n.img.loading = 'eager'; };
   go.onclick = () => {
