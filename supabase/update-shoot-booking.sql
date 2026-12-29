@@ -196,10 +196,9 @@ begin
   end if;
 
   -- Written out in words, because the enquiry and the AI draft show this line as it is.
-  v_timing := to_char(p_date, 'FMDay FMDD FMMonth YYYY')
+  v_timing := 'Asked for ' || to_char(p_date, 'FMDay FMDD FMMonth YYYY')
     || case v_part when 'any' then '' when 'sunset' then ', around sunset' else ', ' || v_part end
-    || coalesce(', or ' || to_char(v_backup, 'FMDay FMDD FMMonth YYYY'), '')
-    || ' (a request, not confirmed yet)';
+    || coalesce(', or ' || to_char(v_backup, 'FMDay FMDD FMMonth YYYY'), '');
 
   insert into public.chat_leads (name, email, phone, service, location, timing, details, site, channel)
   values (v_name, v_email, nullif(left(trim(coalesce(p_phone, '')), 40), ''),
