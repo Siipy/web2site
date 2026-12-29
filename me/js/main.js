@@ -1,0 +1,124 @@
+// Draws the fixed scene behind the page: the map, then the dive.
+import { clamp, lerp, smooth, reduced } from './gl.js';
+import { Dive, Sky } from './dive.js';
+import { Diver } from './diver.js';
+import { loadMesh } from './mesh.js';
+import { ReliefMap, project, BANGKOK, ASCOT, GULF, sunAltitude } from './map.js';
+
+const $ = (s, r = document) => r.querySelector(s), html = document.documentElement;
+const TINY = 'data:image/webp;base64,UklGRgQDAABXRUJQVlA4IPgCAABQDgCdASowADAAPrVIn0snI6KhqrqsAOAWiWwAnTKEfjSBKx1eA4sJ7bM89P6Pd5w3mCzaED7wHv7vEDPla3djsB0jm6qgqqMjRux2Nx129Z/hI1iQJUlAs1LdYA1PfcA4k/Pgs2X6nPLehYI+ya0huo+crfR2FrcE9MAA/vy/KHyN4sCAMVciH6m10WwNmWNlu7nUSwqzrtjqhfVc/Tz5NE32btO/khypoF72WZL3Gnx+sNrakN4IUR612552iuRmfvD7ILv0RYe9kaMhvO7Ev1L/3Kz7y8JhV0RnjIA6iiF4qjXq5Z5JDRvtFqPWhNVhALbboCdmtIaU2YguO4uh3+xxdtSQrLBRpu4BFOcX8OUfdSCM/g+92Cq31ZwAxN6KTQ7upfuAxoVfYSLwFfzhUxoI7JPmo51AEItdmAVHaLwnH8mhPTIw+Tut0OFBRh6ZO2yDnYHc1wcCGXhviXkJwhklbGQqRd38W918FpGwl6dq63KkcPnu3BWjpWK6N5gPmWmq8ujATf2ZYM/VFMi0sZATBS8P4tT5RDIKhhwgjfEb1TNg7CTZO5QjekA8QTfb9rlexs7ejMyQ1doOJdr2brEbVK0xVlbEOBLBvS7iu1vXPnS2J6XSGPI4PuSdZnpDgy/ZDTeXOjlr84+v8/5u+uSEj4SZm0kDTqkM4B59k9lyIaRhW/tRmEuODaIVP30qES/SsiDkXAuk3L3aY6P45LW35J7LqMoAlXXqyMxhWSCdBYsfPpttDdwm7WMiuiYVQFazfrF8QZ1fgC2nsjLOdL253SD+FEMzZrJ5h+IZPMLqMq2rwQcR1lFEz6vV8iiWX27uZwERtdLtaQsOm2g5ufvZA7t7a+1We5LjOc1kZmlMNL2C6sdjJGNfHrfx/8sl12F+zsNTscyKP2PzIwFVzlTVx1oQU4WCM7xpB6qSNfyr0VU1d5oFWumErhBYyrVHblSvpn/vN8lgxTRS855yo58Muz85kFAhksKZRwW4Q6ZKC/B7ORgA';
+const canvas = $('#scene'), hero = $('.hero'), dive = $('.dive'), lift = $('.lift');
+const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance' });
+if (!gl) html.classList.add('nogl');
+
+const DEPTH = 32.9;                       // metres of water on the page
+let W = 0, H = 0, dpr = 1, M = 140, quality = 1, tops = {};
+function measure() {
+  W = innerWidth; H = canvas.clientHeight || innerHeight;
+  dpr = Math.min(devicePixelRatio || 1, 2) * quality;
+  const w = Math.round(W * dpr), h = Math.round(H * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  M = dive.offsetHeight / DEPTH;
+  const y = e => e.getBoundingClientRect().top + scrollY;
+  tops = { hero: y(hero), dive: y(dive), lift: y(lift), liftEnd: y(lift) + lift.offsetHeight };
+}
+
+// ---- opening map: labels, route and the little plane --------------------------
+const el = { bkk: $('.place.bkk'), asc: $('.place.asc'), dist: $('.place.dist'), gulf: $('.place.gulf'), intro: $('.intro'), svg: $('.route'), now: $('.now'), h1: $('.intro h1') };
+const path = { bg: $('.route-bg'), line: $('.route-line'), done: $('.route-done'), a: $('.dot.a'), b: $('.dot.b'), plane: $('.plane') };
+const at = (e, x, y, o = 1) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.opacity = o; };
+const time = z => new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit' }).format(new Date());
+function tickClock() { $('.t-bkk').textContent = time('Asia/Bangkok'); $('.t-asc').textContent = time('Europe/London'); el.now.hidden = false; }
+tickClock(); setInterval(tickClock, 5000);
+const menu = $('.menu'), menuBtn = $('.menu button');
+menuBtn.onclick = () => menuBtn.setAttribute('aria-expanded', menu.classList.toggle('open'));
+menu.addEventListener('click', e => { if (e.target.closest('ul a')) { menu.classList.remove('open'); menuBtn.setAttribute('aria-expanded', false); } });
+
+function drawLabels(map, p, now) {
+  const o = 1 - smooth(.10, .34, p), show = o > .001; el.svg.style.opacity = o; el.svg.style.visibility = show ? '' : 'hidden';
+  const a = map.toScreen(BANGKOK), b = map.toScreen(ASCOT), wide = W > 760;
+  const g = map.toScreen(GULF); at(el.gulf, g[0] - el.gulf.offsetWidth / 2, g[1] - 20, smooth(.62, .8, p) * (1 - smooth(.97, 1, p)));
+  if (show) {
+    const d = `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const T = 16000, u = reduced ? .55 : clamp(((now - map.born - 1400) % (T + 2500)) / T), q = u * u * (3 - 2 * u), x = lerp(a[0], b[0], q), y = lerp(a[1], b[1], q);
+    path.bg.setAttribute('d', d); path.line.setAttribute('d', d); path.done.setAttribute('d', `M${a[0]} ${a[1]}L${x} ${y}`);
+    for (const [c, e] of [[a, path.a], [b, path.b]]) { e.setAttribute('cx', c[0]); e.setAttribute('cy', c[1]); }
+    path.plane.setAttribute('transform', `translate(${x} ${y}) rotate(${ang * 180 / Math.PI}) scale(${wide ? 1.5 : 1.2})`);
+    const m = map.toScreen([(BANGKOK[0] + ASCOT[0]) / 2, (BANGKOK[1] + ASCOT[1]) / 2]);
+    if (wide) { at(el.bkk, Math.min(a[0] + 18, W - el.bkk.offsetWidth - 16), a[1] + 10, o); at(el.asc, b[0] - 8, b[1] - el.asc.offsetHeight - 18, o); at(el.dist, m[0] + 14, m[1] - 40, o); }
+    else { at(el.bkk, Math.min(a[0] - el.bkk.offsetWidth * .5, W - el.bkk.offsetWidth - 14), a[1] + 14, o); at(el.asc, b[0] + 16, b[1] - 14, o); at(el.dist, m[0] + 16, m[1] - 22, o); }
+  } else [el.bkk, el.asc, el.dist].forEach(e => (e.style.opacity = 0));
+  // dark ink by day, light by night, judged where the text actually sits
+  const r = el.intro.getBoundingClientRect(), s = map.s, top = el.h1.getBoundingClientRect().top;
+  const night = s ? sunAltitude(s, map.toMap(r.left + r.width * .4, (top + r.bottom) / 2)) < -.03 : false;
+  el.intro.classList.toggle('night', night);
+  const tall = W / H < .9;
+  map.wash = tall ? { x: 0, y: 0, w: W, h: (H - top) * 1.16, a: 1 - smooth(.2, .34, p), night, band: true }
+    : { x: 0, y: H - r.bottom, w: (r.left + r.width) * 1.24, h: (r.bottom - top) * 1.32, a: show ? 1 : 0, night };
+}
+
+// ---- frame loop ---------------------------------------------------------------
+let map, sea, air;
+if (gl) {
+  map = new ReliefMap(gl, TINY);
+  map.load('img/', Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1300);
+  sea = new Dive(gl); air = new Sky(gl); sea.load('img/');
+  loadMesh(gl, 'img/diver.mesh').then(m => { sea.diver = new Diver(gl, m); });
+}
+export const state = { get W() { return W; }, get H() { return H; }, get M() { return M; }, get tops() { return tops; }, map, sea, gl };
+window.__me = state;
+
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!gl || state.hold) return;
+  const y = scrollY, dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (y > tops.liftEnd + H * .5) return;
+  gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.039, .224, .4, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const surface = tops.dive - y, t = now / 1000, floor = DEPTH - H / M;
+  const q = clamp((y - tops.lift) / (tops.liftEnd - H - tops.lift)), up = smooth(.02, .56, q);
+  const c = sea.cam; c.d = y < tops.lift ? Math.min(-surface / M, floor) : lerp(floor, -H / M - 1.2, up);
+  const alt = 122 * smooth(.50, .86, q) ** 1.6;
+  if (surface > 0) {
+    const p = clamp((y - H * .12) / (tops.dive - H * 1.12));
+    map.frame(W, H, p); map.draw(now, dpr); drawLabels(map, p, now);
+  } else { hide(); if (c.d < 1 && q > 0) air.draw(W, H, dpr, t, alt); }
+  if (c.d > -H / M - 1) {
+    const deep = c.d + H * .46 / M; c.x = drift(deep); pose(t, dt, deep, q);
+    sea.draw(W, H, M, dpr, t); sea.diver?.draw(sea, W, H, M, dpr, t);
+  }
+  notes(c.d + H * .46 / M, q, alt, now);
+}
+const hide = () => { if (el.svg.style.visibility !== 'hidden') { el.svg.style.visibility = 'hidden'; [el.bkk, el.asc, el.dist, el.gulf].forEach(e => (e.style.opacity = 0)); } };
+
+// The dive computer, and what it says on the way up.
+const comp = { box: $('.computer'), n: $('.computer b'), s: $('.computer span'), stop: 180 }, liftText = { stop: $('.stop'), sky: $('.sky') };
+function notes(deep, q, alt, now) {
+  const d = clamp(deep, 0, 30), under = deep > 0 && deep < 99; comp.box.style.opacity = deep > .2 ? 1 : 0;
+  if (under) {
+    const red = 100 * Math.exp(-.34 * d), stopping = q > 0 && d > 3.4 && d < 6.6;
+    if (stopping) comp.stop = Math.max(0, comp.stop - (now - (comp.t || now)) / 1000);
+    comp.n.textContent = d.toFixed(1); comp.s.textContent = stopping ? `Stop ${Math.floor(comp.stop / 60)}:${String(Math.floor(comp.stop % 60)).padStart(2, '0')}` : q > 0 && d <= 3.4 ? (comp.stop > 0 ? 'Stop skipped' : 'Stop done') : `Red light left: ${red >= 10 ? red.toFixed(0) : red >= 1 ? red.toFixed(1) : red >= .1 ? red.toFixed(1) : 'none'}${red >= .1 ? '%' : ''}`;
+  }
+  comp.t = now;
+  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(.46, .52, q)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + ' m';
+}
+
+// ---- the dive -----------------------------------------------------------------
+// where the camera drifts sideways on the way down: [depth, x]
+const DRIFT = [[0, -1.5], [23, -1.5], [26, -.9], [30, -1.9]];
+const drift = d => { let i = DRIFT.findIndex(q => q[0] > d); if (i < 0) i = DRIFT.length - 1; if (!i) return DRIFT[0][1]; const [a, b] = [DRIFT[i - 1], DRIFT[i]]; return lerp(a[1], b[1], smooth(a[0], b[0], d)); };
+const mouse = { x: 0, y: 0, seen: -1e9 };
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = performance.now(); }, { passive: true });
+addEventListener('touchmove', e => { const q = e.touches[0]; mouse.x = q.clientX; mouse.y = q.clientY; mouse.seen = performance.now(); }, { passive: true });
+const diver = { x: 0, d: 0 };
+function pose(t, dt, deep, q) {
+  const c = sea.cam, sx = W > 760 ? W * .60 : W * .56;
+  diver.d = clamp(deep, q > 0 ? .45 : .9, 29.4); diver.x = c.x + (sx - W / 2) / M;
+  const idle = performance.now() - mouse.seen > 5000, tx = idle ? diver.x + 2.2 + 1.1 * Math.sin(t * .35) : c.x + (mouse.x - W / 2) / M, td = idle ? diver.d + 1.4 + .8 * Math.sin(t * .27 + 1) : c.d + mouse.y / M;
+  const k = 1 - Math.exp(-dt * 7), b = sea.behind(sea.aim.x, sea.aim.d); sea.aim.x += (tx - sea.aim.x) * k; sea.aim.d += (td - sea.aim.d) * k; sea.aim.y += ((b ?? 5) - sea.aim.y) * (1 - Math.exp(-dt * 5));
+  const D = sea.diver; if (D) { D.scale = W > 760 ? 1 : .82; D.update(dt, t, diver.x, diver.d + .05 * Math.sin(t * .8), sea.aim); sea.hand = D.hand; }
+  sea.power = D ? smooth(11, 14, deep) : 0;
+}
+measure(); addEventListener('resize', measure); document.fonts?.ready.then(measure); new ResizeObserver(measure).observe(document.body);
+requestAnimationFrame(frame);
