@@ -1,5 +1,5 @@
 // The FPV quad. Used twice: small over the sea, and big in the Building section.
-import { program, clamp, texture } from './gl.js';
+import { program, clamp, asset } from './gl.js';
 import { MeshPass, MESH_VS, loadMesh, rot, apply } from './mesh.js';
 
 const FS = `
@@ -23,7 +23,7 @@ const DISC_FS = `in vec2 q; out vec4 o; uniform float uA,uSpin; void main(){ flo
 
 let parts;
 export class Quad {
-  static async create(gl) { const q = new Quad(); [q.body, q.prop] = await Promise.all([loadMesh(gl, 'img/quad.mesh'), loadMesh(gl, 'img/prop.mesh')]); q.gl = gl; q.pass = new MeshPass(gl, FS); q.disc = program(gl, DISC_VS, DISC_FS); q.vao = gl.createVertexArray(); q.bones = new Float32Array(Array(12).fill([1, 0, 0, 0]).flat()); q.spin = 0; q.rpm = 1; return q; }
+  static async create(gl) { const q = new Quad(); [q.body, q.prop] = await Promise.all([loadMesh(gl, asset('img/quad.mesh')), loadMesh(gl, asset('img/prop.mesh'))]); q.gl = gl; q.pass = new MeshPass(gl, FS); q.disc = program(gl, DISC_VS, DISC_FS); q.vao = gl.createVertexArray(); q.bones = new Float32Array(Array(12).fill([1, 0, 0, 0]).flat()); q.spin = 0; q.rpm = 1; return q; }
   // turn: 3x3 row-major, at: metres on screen plane, s: size, view: see mesh.js
   draw({ turn, at, s, view, dt }) {
     const { gl, pass, disc } = this, m = turn.map(v => v * s), u = pass.prog.u; this.spin += dt * (1.5 + this.rpm * 9);

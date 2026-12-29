@@ -10,16 +10,23 @@
 <meta name="description" content="Dylan Alcoy grew up in Bangkok and lives in Ascot. Diving, camera work, music, drones and electronics.">
 <meta name="theme-color" content="#0A3966">
 <link rel="icon" href="/da.ico">
-<link rel="preload" href="fonts/head.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="me.css">
+<link rel="preload" href="/me/fonts/head.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/me/me.css">
 <script src="/analytics.js" defer></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="/me/js/main.js"></script>
+<link rel="modulepreload" href="/me/js/gl.js">
+<link rel="modulepreload" href="/me/js/map.js">
+<link rel="modulepreload" href="/me/js/dive.js">
+<link rel="modulepreload" href="/me/js/mesh.js">
+<link rel="modulepreload" href="/me/js/diver.js">
+<link rel="modulepreload" href="/me/js/fish.js">
+<noscript><link rel="stylesheet" href="/me/plain.css"><style>.staff,.staff+p,.menu button,.guess-top p{display:none}</style></noscript>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 
 <nav class="menu" aria-label="Sections">
-  <a class="home" href="/">dylanalcoy.com</a>
+  <a class="site" href="/">dylanalcoy.com</a>
   <button type="button" aria-expanded="false" aria-controls="menu">Menu</button>
   <ul id="menu">
     <li><a href="#diving">Diving</a></li>
@@ -61,7 +68,7 @@
   </div>
   <div class="at" style="--d:7.2;--dn:6.4">
     <p class="big">Red goes first.</p>
-    <p>Water absorbs it. At 5&nbsp;m there's less than a fifth of it left, and at 10&nbsp;m about 3%. The diver's fins are red. Keep an eye on them.</p>
+    <p>Water absorbs it. At 5&nbsp;m there's less than a fifth of it left, and at 10&nbsp;m about 3%. <span class="live">The diver's fins are red. Keep an eye on them.</span></p>
   </div>
   <div class="at" style="--d:14;--dn:11.2">
     <p class="big">Blood looks green down here.</p>
@@ -70,11 +77,11 @@
   <div class="at structures" style="--d:18.6;--dn:15">
     <p class="big">Below 20 m, some of the reef is ours.</p>
     <p>We designed reef structures for a coral restoration project and put them on the seabed past 20&nbsp;m, with Thai Ocean Academy, ATMEC and DEEP.</p>
-    <p class="small">DEEP is Thai Ocean Academy's marine education programme, put together with scientists from ATMEC, the Aow Thai Marine Ecology Center. The reef on this page is a drawing.</p>
+    <p class="small">DEEP is Thai Ocean Academy's marine education programme, put together with scientists from ATMEC, the Aow Thai Marine Ecology Center. <span class="live">The reef on this page is a drawing.</span></p>
   </div>
   <div class="at bottom" style="--d:28;--dn:27.6">
     <p class="big">30 m. That's my limit.</p>
-    <p>I'm certified to 30&nbsp;metres (RAID Explorer&nbsp;30), so this is where I stop. The fins are still red, by the way. Point the torch at them.</p>
+    <p>I'm certified to 30&nbsp;metres (RAID Explorer&nbsp;30), so this is where I stop. <span class="live">The fins are still red, by the way. Point the torch at them.</span></p>
   </div>
 </section>
 
@@ -97,11 +104,11 @@
     </div>
     <!-- To add a photo: copy one <li>, change the picture, the latitude and longitude, the description (don't give it away) and the caption shown after the guess. -->
     <ol class="photos">
-      <li data-at="13.7510,100.5010"><picture><source srcset="img/photo-1.avif" type="image/avif"><img src="img/photo-1.webp" width="1600" height="900" loading="lazy" alt="A temple with orange and green roofs from the air, with a city of tower blocks behind it"></picture><p>Wat Suthat, Bangkok.</p></li>
-      <li data-at="54.4400,-3.0900"><picture><source srcset="img/photo-2.avif" type="image/avif"><img src="img/photo-2.webp" width="2000" height="1125" loading="lazy" alt="Craggy hills above a green valley with stone walls and fields"></picture><p>The Langdale Pikes, in the Lake District.</p></li>
-      <li data-at="58.1900,-5.3300"><picture><source srcset="img/photo-3.avif" type="image/avif"><img src="img/photo-3.webp" width="1600" height="900" loading="lazy" alt="A white sand beach and clear green water, with rocky hills and a few white houses"></picture><p>The north-west coast of Scotland.</p></li>
-      <li data-at="51.5777,-1.5668"><picture><source srcset="img/photo-4.avif" type="image/avif"><img src="img/photo-4.webp" width="1600" height="900" loading="lazy" alt="A long white figure cut into a grass hillside, seen from above"></picture><p>The Uffington White Horse, Oxfordshire.</p></li>
-      <li data-at="51.5755,-1.5687"><picture><source srcset="img/photo-5.avif" type="image/avif"><img src="img/photo-5.webp" width="1600" height="900" loading="lazy" alt="A round earthwork on a hilltop with yellow fields behind it"></picture><p>Uffington Castle. It's on the same hill as the last one, about 300&nbsp;m away.</p></li>
+      <li data-at="13.7510,100.5010"><picture><source srcset="/me/img/photo-1.avif" type="image/avif"><img src="/me/img/photo-1.webp" width="1600" height="900" loading="lazy" alt="A temple with orange and green roofs from the air, with a city of tower blocks behind it"></picture><p>Wat Suthat, Bangkok.</p></li>
+      <li data-at="54.4400,-3.0900"><picture><source srcset="/me/img/photo-2.avif" type="image/avif"><img src="/me/img/photo-2.webp" width="2000" height="1125" loading="lazy" alt="Craggy hills above a green valley with stone walls and fields"></picture><p>The Langdale Pikes, in the Lake District.</p></li>
+      <li data-at="58.1900,-5.3300"><picture><source srcset="/me/img/photo-3.avif" type="image/avif"><img src="/me/img/photo-3.webp" width="1600" height="900" loading="lazy" alt="A white sand beach and clear green water, with rocky hills and a few white houses"></picture><p>The north-west coast of Scotland.</p></li>
+      <li data-at="51.5777,-1.5668"><picture><source srcset="/me/img/photo-4.avif" type="image/avif"><img src="/me/img/photo-4.webp" width="1600" height="900" loading="lazy" alt="A long white figure cut into a grass hillside, seen from above"></picture><p>The Uffington White Horse, Oxfordshire.</p></li>
+      <li data-at="51.5755,-1.5687"><picture><source srcset="/me/img/photo-5.avif" type="image/avif"><img src="/me/img/photo-5.webp" width="1600" height="900" loading="lazy" alt="A round earthwork on a hilltop with yellow fields behind it"></picture><p>Uffington Castle. It's on the same hill as the last one, about 300&nbsp;m away.</p></li>
     </ol>
   </div>
   <p class="wrap more">More on Instagram, <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>. If you want to hire me for a shoot, that's <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
@@ -109,7 +116,7 @@
 
 <section class="homes" id="bangkok">
   <div class="home bangkok">
-    <picture class="plan"><source srcset="img/plan-bangkok.avif" type="image/avif"><img src="img/plan-bangkok.webp" width="1440" height="1800" loading="lazy" alt="Street plan of central Bangkok with the Chao Phraya river looping through it"></picture>
+    <picture class="plan"><source srcset="/me/img/plan-bangkok.avif" type="image/avif"><img src="/me/img/plan-bangkok.webp" width="1440" height="1800" loading="lazy" alt="Street plan of central Bangkok with the Chao Phraya river looping through it"></picture>
     <h2>Bangkok</h2>
     <p class="when">Until September 2024</p>
     <ul>
@@ -120,7 +127,7 @@
     </ul>
   </div>
   <div class="home ascot">
-    <picture class="plan"><source srcset="img/plan-ascot.avif" type="image/avif"><img src="img/plan-ascot.webp" width="1440" height="1800" loading="lazy" alt="Street plan of Ascot and the woods around it, at the same scale"></picture>
+    <picture class="plan"><source srcset="/me/img/plan-ascot.avif" type="image/avif"><img src="/me/img/plan-ascot.webp" width="1440" height="1800" loading="lazy" alt="Street plan of Ascot and the woods around it, at the same scale"></picture>
     <h2>Ascot</h2>
     <p class="when">Since September 2024</p>
     <ul>
@@ -146,7 +153,7 @@
       <li><button type="button" data-sound="piano"><svg viewBox="40 -1012 320 1012" aria-hidden="true"><path d="M350 -1009V-173Q350 -130 322 -93Q293 -56 248 -34Q203 -11 153 -11Q107 -11 79 -34Q51 -58 51 -98Q51 -129 69 -158Q87 -187 116 -210Q146 -234 181 -248Q216 -261 250 -261Q293 -261 324 -236V-1009Z"/></svg><b>Piano</b><span>C</span></button></li>
     </ul>
   </div>
-  <p class="wrap">It's the same written C for all four, and only the piano plays a C. Click them. These are samples, not me playing.</p>
+  <p class="wrap">It's the same written C for all four, and only the piano plays a C. Press one to hear it. These are samples, not me playing.</p>
 </section>
 
 <section class="building" id="building">

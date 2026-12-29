@@ -36,7 +36,7 @@ vec3 smp(sampler2D s,vec2 p,vec2 c,float w,out float inside){
 void main(){
   vec2 f=(gl_FragCoord.xy-uRes*.5-vec2(0.,uUp))*uK; float cs=cos(uRot),sn=sin(uRot);
   vec2 p=uC+vec2(cs*f.x+sn*f.y,-sn*f.x+cs*f.y); float i;
-  vec3 c=smp(uTiny,p,vec2(0.),${HERO}.,i); vec3 h=smp(uHero,p,vec2(0.),${HERO}.,i); c=mix(c,h,uOn[0]);
+  vec3 c=smp(uTiny,p,vec2(0.),${HERO}.,i); vec3 h=smp(uHero,p,vec2(0.),${HERO}.,i); vec2 e=abs(p)/${HERO}.; float edge=smoothstep(.5,.496,max(e.x,e.y))*smoothstep(-.5,-.40,p.y/${HERO}.); c=mix(c,h,uOn[0]);
   vec3 n=smp(uNear,p,uGulf,${NEAR}.,i); c=mix(c,n,i*uOn[1]); n=smp(uClose,p,uGulf,${CLOSE}.,i); c=mix(c,n,i*uOn[2]);
   float rho=length(p)/${R}, cc=2.*asin(min(1.,rho*.5)); vec3 v=vec3(p/max(length(p),1e-3)*sin(cc),cos(cc));
   float alt=dot(v,uSun);
@@ -49,7 +49,7 @@ void main(){
   c+=L*vec3(1.,.74,.38)*1.05; c=mix(c,vec3(1.,.93,.72),smoothstep(.55,1.,L)*.75);
   // calm ground under the introduction: the desert spreads a little, or the night does
   vec2 w=max(vec2(0.),(gl_FragCoord.xy-uWash.xy)/uWash.zw); float a=(1.-smoothstep(.45,1.08,mix(length(w*w),w.y*w.y,uNightText.z)))*uNightText.y;
-  vec3 calm=mix(vec3(.957,.706,.365),vec3(.043,.085,.20),uNightText.x); c=mix(c,mix(calm,c,.16*(1.-uNightText.z*a)),a*mix(.93,1.,uNightText.z));
+  vec3 calm=mix(vec3(.957,.706,.365),vec3(.043,.085,.20),uNightText.x); c=mix(c,mix(calm,c,.16*(1.-uNightText.z*a)),a*mix(.93,1.,uNightText.z)); c=mix(c,calm,(1.-edge)*uNightText.z*uNightText.y);
   o=vec4(c,1.);
 }`;
 
@@ -61,9 +61,9 @@ export class ReliefMap {
     this.view = { cx: 0, cy: 0, k: 10, rot: 0 };
     this.born = performance.now();
   }
-  load(base, big) {
-    const go = (k, name) => image(base + name).then(b => { upload(this.gl, this.tex[k], b); b.close?.(); this.dirty = true; });
-    return go('hero', big ? 'hero' : 'hero-s').then(() => { this.ready = true; go('lights', 'lights'); go('near', 'gulf-1'); go('close', 'gulf-2'); });
+  load(big) {
+    const go = (k, name) => image('img/' + name).then(b => { upload(this.gl, this.tex[k], b); b.close?.(); });
+    return go('hero', big ? 'hero' : 'hero-s').catch(() => {}).then(() => { this.ready = true; return Promise.allSettled([go('lights', 'lights'), go('near', 'gulf-1'), go('close', 'gulf-2')]); });
   }
   // p: 0 the whole route, 1 the Gulf of Thailand filling the screen
   frame(W, H, p) {
@@ -71,7 +71,7 @@ export class ReliefMap {
     const tall = 1 - clamp((W / H - .8) / .25), Hs = H, up = H * .17 * tall * (1 - smooth(.02, .3, p)); H -= up * 2;
     const wide = clamp((W / H - .62) / .7), r0 = lerp(-27, 15, wide) * RAD, r1 = -24 * RAD;
     const cover = (w, r) => { const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)); return Math.min(w / (W * c + H * s), w / (W * s + H * c)); };
-    const k0 = cover(HERO, r0) * .995, k1 = cover(CLOSE, r1) * .93, e = p * p * (3 - 2 * p) * .35 + p * .65;
+    const k0 = cover(HERO, r0) * lerp(.995, .93, tall), k1 = cover(CLOSE, r1) * .93, e = p * p * (3 - 2 * p) * .35 + p * .65;
     const k = k0 * Math.pow(k1 / k0, e), m = (k - k1) / (k0 - k1), rot = lerp(r1, r0, Math.pow(m, .35));
     Object.assign(this.view, { cx: GULF[0] * (1 - m), cy: GULF[1] * (1 - m), k, rot, W, H: Hs, up });
   }

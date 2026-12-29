@@ -75,11 +75,11 @@ export class Dive {
     this.tex = { colour: texture(gl), shape: texture(gl), depth: texture(gl, { mono: true }), soft: texture(gl, { mono: true }) }; this.on = 0;
     this.cam = { x: 0, d: 0 }; this.hand = [0, 0, -.6]; this.aim = { x: 0, d: 0, y: 3 }; this.power = 0;
   }
-  async load(base, big) {
-    const [c, s, d] = await Promise.all(['colour', 'shape', 'depth'].map(n => image(`${base}reef${big ? '' : '-s'}-${n}`)));
-    const cv = new OffscreenCanvas(480, 396), x = cv.getContext('2d', { willReadFrequently: true });
+  async load(big) {
+    const [c, s, d] = await Promise.all(['colour', 'shape', 'depth'].map(n => image(`img/reef${big ? '' : '-s'}-${n}`)));
+    const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), cv = sheet(480, 396), x = cv.getContext('2d', { willReadFrequently: true });
     x.drawImage(d, 0, 0, cv.width, cv.height); this.map = { w: cv.width, h: cv.height, px: x.getImageData(0, 0, cv.width, cv.height).data };
-    const m = new OffscreenCanvas(260, 214), mx = m.getContext('2d'); mx.filter = 'blur(1.2px)'; mx.drawImage(d, 0, 0, 260, 214); upload(this.gl, this.tex.soft, m);
+    const m = sheet(260, 214), mx = m.getContext('2d'); mx.filter = 'blur(1.2px)'; mx.drawImage(d, 0, 0, 260, 214); upload(this.gl, this.tex.soft, m);
     for (const [n, b] of [['colour', c], ['shape', s], ['depth', d]]) { upload(this.gl, this.tex[n], b); b.close(); await new Promise(r => setTimeout(r, 30)); }
     this.ready = true;
   }

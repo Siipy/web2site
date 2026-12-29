@@ -1,8 +1,8 @@
 // Four identical notes on a staff. The lines are the sound: they carry its waveform.
-import { clamp, reduced } from './gl.js';
+import { asset, clamp, reduced } from './gl.js';
 
 export function start(root) {
-  const cv = root.querySelector('canvas'), g = cv.getContext('2d'), btns = [...root.querySelectorAll('button')], buf = new Float32Array(2048), base = new URL('../sound/', import.meta.url).href;
+  const cv = root.querySelector('canvas'), g = cv.getContext('2d'), btns = [...root.querySelectorAll('button')], buf = new Float32Array(2048);
   let ac, an, raf = 0, src, quiet = 0, W, H, S, d; const cache = {}, pluck = [0, 0, 0, 0, 0], px = [0, 0, 0, 0, 0];
   const size = () => { d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; S = H / 14; cv.width = W * d; cv.height = H * d; draw(0); };
   function draw(t) {
@@ -17,7 +17,7 @@ export function start(root) {
   const loop = t => { draw(t); raf = quiet < 40 ? requestAnimationFrame(loop) : 0; }, wake = () => { quiet = 0; raf ||= requestAnimationFrame(loop); };
   async function play(b) {
     ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); if (!an) { an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0; const o = ac.createGain(); o.gain.value = .8; an.connect(o).connect(ac.destination); }
-    const n = b.dataset.sound; cache[n] ||= fetch(base + n + '.mp3').then(r => r.arrayBuffer()).then(a => ac.decodeAudioData(a)); const s = await cache[n]; if (src) try { src.stop(); } catch { /* already finished */ }
+    const n = b.dataset.sound; cache[n] ||= fetch(asset(`sound/${n}.mp3`)).then(r => r.arrayBuffer()).then(a => ac.decodeAudioData(a)); const s = await cache[n]; if (src) try { src.stop(); } catch { /* already finished */ }
     btns.forEach(q => q.classList.toggle('on', q === b)); b.classList.add('heard'); src = ac.createBufferSource(); src.buffer = s; src.connect(an); src.onended = () => b.classList.remove('on'); src.start(); wake();
   }
   btns.forEach(b => (b.onclick = () => play(b)));

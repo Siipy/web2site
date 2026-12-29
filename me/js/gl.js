@@ -48,13 +48,17 @@ export function upload(gl, tex, img) {
   tex.ready = true;
 }
 
+// Files sit next to this script, wherever the page is served from.
+export const asset = p => new URL('../' + p, import.meta.url).href;
+
 // AVIF first, WebP for browsers that can't decode it.
 export async function image(path) {
   for (const ext of ['avif', 'webp']) {
     try {
-      const r = await fetch(`${path}.${ext}`);
+      const r = await fetch(asset(`${path}.${ext}`));
       if (!r.ok) continue;
-      return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const blob = await r.blob();
+      return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => createImageBitmap(blob));
     } catch { /* try the next format */ }
   }
   throw new Error('could not load ' + path);

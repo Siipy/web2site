@@ -1,27 +1,34 @@
 // Draws the fixed scene behind the page: the map, then the dive.
-import { clamp, lerp, smooth, reduced } from './gl.js';
+import { asset, clamp, lerp, smooth, reduced } from './gl.js';
 import { Dive, Sky } from './dive.js';
 import { Diver } from './diver.js';
 import { Fish } from './fish.js';
 import { loadMesh } from './mesh.js';
 import { ReliefMap, project, BANGKOK, ASCOT, GULF, sunAltitude } from './map.js';
 
-const $ = (s, r = document) => r.querySelector(s), html = document.documentElement;
+const $ = (s, r = document) => r.querySelector(s);
 const TINY = 'data:image/webp;base64,UklGRgQDAABXRUJQVlA4IPgCAABQDgCdASowADAAPrVIn0snI6KhqrqsAOAWiWwAnTKEfjSBKx1eA4sJ7bM89P6Pd5w3mCzaED7wHv7vEDPla3djsB0jm6qgqqMjRux2Nx129Z/hI1iQJUlAs1LdYA1PfcA4k/Pgs2X6nPLehYI+ya0huo+crfR2FrcE9MAA/vy/KHyN4sCAMVciH6m10WwNmWNlu7nUSwqzrtjqhfVc/Tz5NE32btO/khypoF72WZL3Gnx+sNrakN4IUR612552iuRmfvD7ILv0RYe9kaMhvO7Ev1L/3Kz7y8JhV0RnjIA6iiF4qjXq5Z5JDRvtFqPWhNVhALbboCdmtIaU2YguO4uh3+xxdtSQrLBRpu4BFOcX8OUfdSCM/g+92Cq31ZwAxN6KTQ7upfuAxoVfYSLwFfzhUxoI7JPmo51AEItdmAVHaLwnH8mhPTIw+Tut0OFBRh6ZO2yDnYHc1wcCGXhviXkJwhklbGQqRd38W918FpGwl6dq63KkcPnu3BWjpWK6N5gPmWmq8ujATf2ZYM/VFMi0sZATBS8P4tT5RDIKhhwgjfEb1TNg7CTZO5QjekA8QTfb9rlexs7ejMyQ1doOJdr2brEbVK0xVlbEOBLBvS7iu1vXPnS2J6XSGPI4PuSdZnpDgy/ZDTeXOjlr84+v8/5u+uSEj4SZm0kDTqkM4B59k9lyIaRhW/tRmEuODaIVP30qES/SsiDkXAuk3L3aY6P45LW35J7LqMoAlXXqyMxhWSCdBYsfPpttDdwm7WMiuiYVQFazfrF8QZ1fgC2nsjLOdL253SD+FEMzZrJ5h+IZPMLqMq2rwQcR1lFEz6vV8iiWX27uZwERtdLtaQsOm2g5ufvZA7t7a+1We5LjOc1kZmlMNL2C6sdjJGNfHrfx/8sl12F+zsNTscyKP2PzIwFVzlTVx1oQU4WCM7xpB6qSNfyr0VU1d5oFWumErhBYyrVHblSvpn/vN8lgxTRS855yo58Muz85kFAhksKZRwW4Q6ZKC/B7ORgA';
 const canvas = $('#scene'), hero = $('.hero'), dive = $('.dive'), lift = $('.lift');
-const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance' });
-if (!gl) html.classList.add('nogl');
+const gl = self.DecompressionStream && canvas.getContext('webgl2', { antialias: devicePixelRatio < 2, alpha: false, depth: true, powerPreference: 'high-performance' });
+if (!gl) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: asset('plain.css') }));   // still pictures instead
 
 const DEPTH = 32.9;                       // metres of water on the page
-let W = 0, H = 0, dpr = 1, M = 140, quality = 1, tops = {};
+let W = 0, H = 0, dpr = 1, M = 140, quality = 1, tops = {}, words = [];
 function measure() {
   W = innerWidth; H = canvas.clientHeight || innerHeight;
-  dpr = Math.min(devicePixelRatio || 1, 2) * quality;
+  dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5.2e6 / (W * H))) * quality;
   const w = Math.round(W * dpr), h = Math.round(H * dpr);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   M = dive.offsetHeight / DEPTH;
   const y = e => e.getBoundingClientRect().top + scrollY;
   tops = { hero: y(hero), dive: y(dive), lift: y(lift), liftEnd: y(lift) + lift.offsetHeight };
+  words = [...dive.querySelectorAll('.at')].map(e => [e.offsetLeft, tops.dive + e.offsetTop, e.offsetLeft + e.offsetWidth, tops.dive + e.offsetTop + e.offsetHeight]);
+}
+// A slow device gets fewer pixels rather than fewer frames.
+const pace = { ms: 16, n: 0 };
+function keepUp(ms) {
+  if (ms > 250 || state.full) return; pace.ms = lerp(pace.ms, ms, .06);
+  if (++pace.n > 40 && pace.ms > 25 && quality > .42) { quality *= .8; pace.n = 0; pace.ms = 16; measure(); }
 }
 
 // ---- opening map: labels, route and the little plane --------------------------
@@ -31,9 +38,21 @@ const at = (e, x, y, o = 1) => { e.style.transform = `translate(${x.toFixed(1)}p
 const time = z => new Intl.DateTimeFormat('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit' }).format(new Date());
 function tickClock() { $('.t-bkk').textContent = time('Asia/Bangkok'); $('.t-asc').textContent = time('Europe/London'); el.now.hidden = false; }
 tickClock(); setInterval(tickClock, 5000);
+
+// ---- menu ---------------------------------------------------------------------
 const menu = $('.menu'), menuBtn = $('.menu button');
-menuBtn.onclick = () => menuBtn.setAttribute('aria-expanded', menu.classList.toggle('open'));
-menu.addEventListener('click', e => { if (e.target.closest('ul a')) { menu.classList.remove('open'); menuBtn.setAttribute('aria-expanded', false); } });
+const openMenu = on => { menu.classList.toggle('open', on); menuBtn.setAttribute('aria-expanded', on); };
+menuBtn.onclick = () => openMenu(!menu.classList.contains('open'));
+addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { openMenu(false); menuBtn.focus(); } });
+addEventListener('pointerdown', e => { if (!menu.contains(e.target)) openMenu(false); });
+menu.addEventListener('click', e => { if (e.target.closest('ul a')) openMenu(false); });
+const away = () => menu.classList.toggle('away', scrollY > innerHeight * .5); away(); addEventListener('scroll', away, { passive: true });
+// The way down to the dive is worth seeing, so go there slowly. Everything else jumps.
+$('.menu a[href="#diving"]').addEventListener('click', e => {
+  if (reduced || !gl || scrollY > tops.dive) return; e.preventDefault(); const a = scrollY, b = tops.dive - H * .12, t0 = performance.now(), T = 3800 * (b - a) / b; let stop = false;
+  const off = () => (stop = true), ev = ['wheel', 'touchstart', 'keydown', 'pointerdown']; ev.forEach(n => addEventListener(n, off, { once: true, passive: true }));
+  const go = now => { if (stop) return; const k = clamp((now - t0) / T); scrollTo(0, lerp(a, b, k * k * (3 - 2 * k))); if (k < 1) requestAnimationFrame(go); else { history.replaceState(null, '', '#diving'); ev.forEach(n => removeEventListener(n, off)); } }; requestAnimationFrame(go);
+});
 
 function drawLabels(map, p, now) {
   const o = 1 - smooth(.10, .34, p), show = o > .001; el.svg.style.opacity = o; el.svg.style.visibility = show ? '' : 'hidden';
@@ -51,9 +70,8 @@ function drawLabels(map, p, now) {
   } else [el.bkk, el.asc, el.dist].forEach(e => (e.style.opacity = 0));
   // dark ink by day, light by night, judged where the text actually sits
   const r = el.intro.getBoundingClientRect(), s = map.s, top = el.h1.getBoundingClientRect().top;
-  const night = s ? sunAltitude(s, map.toMap(r.left + r.width * .4, (top + r.bottom) / 2)) < -.03 : false;
+  const tall = W / H < .9, night = s ? sunAltitude(s, tall ? map.toMap(W * .5, top - H * .05) : map.toMap(r.left + r.width * .4, (top + r.bottom) / 2)) < -.03 : false;
   el.intro.classList.toggle('night', night);
-  const tall = W / H < .9;
   map.wash = tall ? { x: 0, y: 0, w: W, h: (H - top) * 1.16, a: 1 - smooth(.2, .34, p), night, band: true }
     : { x: 0, y: H - r.bottom, w: (r.left + r.width) * 1.24, h: (r.bottom - top) * 1.32, a: show ? 1 : 0, night };
 }
@@ -61,23 +79,22 @@ function drawLabels(map, p, now) {
 // ---- frame loop ---------------------------------------------------------------
 let map, sea, air, drone;
 if (gl) {
-  map = new ReliefMap(gl, TINY);
+  map = new ReliefMap(gl, TINY); sea = new Dive(gl); air = new Sky(gl);
   const big = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1300 && innerWidth > 700;
-  map.load('img/', big);
-  sea = new Dive(gl); air = new Sky(gl); sea.load('img/', big); sea.fish = new Fish(gl);
-  loadMesh(gl, 'img/diver.mesh').then(m => { sea.diver = new Diver(gl, m); });
+  map.load(big).then(() => sea.load(big)).catch(() => {});
+  sea.fish = new Fish(gl); loadMesh(gl, asset('img/diver.mesh')).then(m => { sea.diver = new Diver(gl, m); }, () => {});
 }
-export const state = { get W() { return W; }, get H() { return H; }, get M() { return M; }, get tops() { return tops; }, map, sea, gl };
-window.__me = state;
+const state = { get W() { return W; }, get H() { return H; }, get M() { return M; }, get tops() { return tops; }, map, sea, gl };
+if (location.hostname === '127.0.0.1') window.__me = state;   // for tests
 
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (!gl || state.hold) return;
-  const y = scrollY, dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (y > tops.liftEnd + H * .5) return;
+  const y = scrollY, dt = Math.min(.05, (now - last) / 1000), ms = now - last; last = now;
+  if (y > tops.liftEnd) return; keepUp(ms);
   gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.039, .224, .4, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const surface = tops.dive - y, t = now / 1000, floor = DEPTH - H / M;
+  const surface = tops.dive - y, t = reduced ? 9 : now / 1000, floor = DEPTH - H / M;
   const q = clamp((y - tops.lift) / (tops.liftEnd - H - tops.lift)), up = smooth(.02, .56, q);
   const c = sea.cam; c.d = y < tops.lift ? Math.min(-surface / M, floor) : lerp(floor, -H / M - 1.2, up);
   const alt = 122 * smooth(.50, .86, q) ** 1.6;
@@ -87,7 +104,7 @@ function frame(now) {
   } else { hide(); if (c.d < 1 && q > 0) air.draw(W, H, dpr, t, alt); }
   if (c.d > -H / M - 1) {
     const deep = c.d + H * .46 / M; c.x = drift(deep); pose(t, dt, deep, q);
-    sea.draw(W, H, M, dpr, t); sea.fish.draw(sea, W, H, M, dpr, t, dt); sea.diver?.draw(sea, W, H, M, dpr, t);
+    sea.draw(W, H, M, dpr, t); sea.fish.draw(sea, W, H, M, dpr, t, dt, clear(y)); sea.diver?.draw(sea, W, H, M, dpr, t);
   }
   if (q > .1 && !drone) { drone = {}; import('./quad.js').then(m => m.Quad.create(gl)).then(d => { drone = d; }); }
   if (drone?.body && q > .44) {                                  // the quad takes over once we're out of the water
@@ -97,6 +114,8 @@ function frame(now) {
   }
   notes(c.d + H * .46 / M, q, alt, now);
 }
+// where the words are on screen right now, for the fish
+const keep = new Float32Array(20), clear = y => { words.forEach((r, i) => i < 5 && keep.set([r[0] * dpr, (r[1] - y) * dpr, r[2] * dpr, (r[3] - y) * dpr], i * 4)); return keep; };
 // pitch and roll as seen by the camera, on top of a heading
 const lean3 = ([p, r], yaw) => { const cp = Math.cos(p), sp = Math.sin(p), cr = Math.cos(r), sr = Math.sin(r), cy = Math.cos(yaw), sy = Math.sin(yaw), m = [[cr, 0, sr], [sp * sr, cp, -sp * cr], [-cp * sr, sp, cp * cr]]; return m.flatMap(([a, b, c]) => [a * cy + b * sy, -a * sy + b * cy, c]); };
 const hide = () => { if (el.svg.style.visibility !== 'hidden') { el.svg.style.visibility = 'hidden'; [el.bkk, el.asc, el.dist, el.gulf].forEach(e => (e.style.opacity = 0)); } };

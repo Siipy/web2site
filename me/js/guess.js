@@ -1,5 +1,5 @@
 // "Where was I?" Reads the photo list in the page and turns it into a game.
-import { image, clamp, lerp } from './gl.js';
+import { asset, image, clamp, lerp } from './gl.js';
 
 const RAD = Math.PI / 180, my = lat => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2));
 const km = (a, b) => { const x = Math.sin((b[0] - a[0]) * RAD / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin((b[1] - a[1]) * RAD / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
@@ -23,7 +23,7 @@ class World {                               // pan, zoom, labels and pins on a p
     canvas.addEventListener('wheel', e => { if (performance.now() - lastScroll < 350) return; e.preventDefault(); this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0024)), ...pos(e)); }, { passive: false });
     canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key]; if (k) { this.x += k[0] / this.s; this.y += k[1] / this.s; this.draw(); } else if (e.key === '+' || e.key === '=') this.zoom(1.5); else if (e.key === '-') this.zoom(1 / 1.5); else if (e.key === 'Enter' && !this.locked) this.pin(this.at(this.w / 2, this.h / 2)); else return; e.preventDefault(); });
   }
-  async load(base) { const [im, d] = await Promise.all([image(base + 'img/world'), fetch(base + 'data/world.json').then(r => r.json())]); this.im = im; this.d = d; this.top = my(d.top); this.H = (this.top - my(d.bottom)) / (2 * Math.PI); const p = q => [(q[1] + 180) / 360, (this.top - my(q[2])) / (2 * Math.PI)]; this.names = [...d.countries.map(q => [q[0], ...p(q), q[3], 1]), ...d.cities.map(q => [q[0], ...p(q), q[3], 0])]; this.lines = d.borders.map(b => { let x = 0, y = 0; const o = []; for (let i = 0; i < b.length; i += 2) { x += b[i]; y += b[i + 1]; o.push((x / 100 + 180) / 360, (this.top - my(y / 100)) / (2 * Math.PI)); } return o; }); this.size(); }
+  async load() { const [im, d] = await Promise.all([image('img/world'), fetch(asset('data/world.json')).then(r => r.json())]); this.im = im; this.d = d; this.top = my(d.top); this.H = (this.top - my(d.bottom)) / (2 * Math.PI); const p = q => [(q[1] + 180) / 360, (this.top - my(q[2])) / (2 * Math.PI)]; this.names = [...d.countries.map(q => [q[0], ...p(q), q[3], 1]), ...d.cities.map(q => [q[0], ...p(q), q[3], 0])]; this.lines = d.borders.map(b => { let x = 0, y = 0; const o = []; for (let i = 0; i < b.length; i += 2) { x += b[i]; y += b[i + 1]; o.push((x / 100 + 180) / 360, (this.top - my(y / 100)) / (2 * Math.PI)); } return o; }); this.size(); }
   size() { const r = this.c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); if (!r.width) return; this.w = r.width; this.h = r.height; this.c.width = r.width * d; this.c.height = r.height * d; this.dpr = d; if (this.H) { this.s = Math.max(this.s, this.min()); if (this.fitTo) this.fit(...this.fitTo); this.draw(); } }
   min() { return Math.max(this.w, this.h / this.H); }
   zoom(k, px = this.w / 2, py = this.h / 2) { const [u, v] = this.uv(px, py); this.s = clamp(this.s * k, this.min(), 26000); this.x = u - (px - this.w / 2) / this.s; this.y = v - (py - this.h / 2) / this.s; this.fitTo = null; this.draw(); }
@@ -49,11 +49,11 @@ class World {                               // pan, zoom, labels and pins on a p
 }
 
 export function start(root) {
-  const base = new URL('..', import.meta.url).href, items = [...root.querySelectorAll('.photos li')].map(li => ({ at: li.dataset.at.split(',').map(Number), img: li.querySelector('img'), text: li.querySelector('p').innerHTML }));
+  const items = [...root.querySelectorAll('.photos li')].map(li => ({ at: li.dataset.at.split(',').map(Number), img: li.querySelector('img'), text: li.querySelector('p').innerHTML }));
   root.querySelector('.photos').hidden = true; root.classList.add('playing');
   const game = el('div', 'game', `<div class="shot"></div><p class="round" aria-live="polite"></p><div class="panel"><canvas class="world" tabindex="0" role="application" aria-label="World map. Click to place your pin, or use the arrow keys, plus, minus and Enter."></canvas><div class="zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div><div class="verdict" aria-live="polite"></div><button type="button" class="go" disabled></button></div>`);
   root.append(game); const $ = s => game.querySelector(s), shot = $('.shot'), go = $('.go'), verdict = $('.verdict'), round = $('.round'); let i = 0, total = 0, guess = null, state = 'guess';
-  const map = new World($('.world'), p => { guess = p; go.disabled = false; go.textContent = 'Guess'; }); map.load(base); const [zi, zo] = game.querySelectorAll('.zoom button'); zi.onclick = () => map.zoom(1.7); zo.onclick = () => map.zoom(1 / 1.7);
+  const map = new World($('.world'), p => { guess = p; go.disabled = false; go.textContent = 'Guess'; }); map.load(); const [zi, zo] = game.querySelectorAll('.zoom button'); zi.onclick = () => map.zoom(1.7); zo.onclick = () => map.zoom(1 / 1.7);
   const show = () => { state = 'guess'; guess = null; const p = items[i]; p.img.loading = 'eager'; shot.replaceChildren(p.img.closest('picture') || p.img); game.classList.remove('done', 'end'); verdict.innerHTML = ''; round.textContent = `Photo ${i + 1} of ${items.length}`; go.textContent = 'Put a pin on the map'; go.disabled = true; map.pins = []; map.locked = false; map.fitTo = null; map.s = 0; map.x = .53; map.y = .22; map.size(); const n = items[i + 1]; if (n) n.img.loading = 'eager'; };
   go.onclick = () => {
     if (state === 'guess' && guess) {
