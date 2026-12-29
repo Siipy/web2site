@@ -95,10 +95,10 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 5 (payment links, delivery galleries, and portfolio contact-form enquiries):** paste [`supabase/update-5-portal-payments-enquiries.sql`](supabase/update-5-portal-payments-enquiries.sql) into the SQL Editor and click **Run** (run update 3 first if you haven't). Projects then get **Payment** and **Delivery gallery** sections, and messages from the dylanalcoy.com contact form show on the **Enquiries** tab, tagged by site.
 - **Update 6 (automatic emails):** see **Automatic emails** below.
 - **Update 7 (AI reply drafts with quotes):** see **AI reply drafts** below.
+- **Shoot booking and calendar:** see **Shoot booking and calendar** below.
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
 - **Update 10 (review link):** paste [`supabase/update-10-review-link.sql`](supabase/update-10-review-link.sql) into the SQL Editor and click **Run**. It points the review-request email's **Leave a review** button at your Google review page.
-- **Shoot booking and calendar:** see **Shoot booking and calendar** below.
 
 ---
 
