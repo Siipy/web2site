@@ -98,6 +98,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
 - **Update 10 (review link):** paste [`supabase/update-10-review-link.sql`](supabase/update-10-review-link.sql) into the SQL Editor and click **Run**. It points the review-request email's **Leave a review** button at your Google review page.
+- **Update 11 (longer Client Portal codes):** paste [`supabase/update-11-portal-codes.sql`](supabase/update-11-portal-codes.sql) into the SQL Editor and click **Run**. Clients can then type their code with or without the dashes. New projects get longer codes by themselves. For a project marked **Short code**, press **Edit**, then **New code**, save, and send the client their new link with **Copy client link**. The old code stops working.
 
 ---
 

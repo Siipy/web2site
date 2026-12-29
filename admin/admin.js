@@ -599,7 +599,7 @@
             const finished = steps.length > 0 && steps.every(s => s.status === 'completed');
             return `<div class="list-row">
                 <div class="list-main">
-                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span>${shootPill(p)}${paymentPill(p)}${Array.isArray(p.delivery) && p.delivery.length ? ` <span class="status-pill">${p.delivery.length} photo${p.delivery.length === 1 ? '' : 's'}</span>` : ''}</h3>
+                    <h3>${esc(p.title)} <span class="code-pill">${esc(p.code)}</span>${isShortCode(p.code) ? ' <span class="status-pill" title="Press Edit, then New code, for a longer one">Short code</span>' : ''}${shootPill(p)}${paymentPill(p)}${Array.isArray(p.delivery) && p.delivery.length ? ` <span class="status-pill">${p.delivery.length} photo${p.delivery.length === 1 ? '' : 's'}</span>` : ''}</h3>
                     <p>${client && client !== p.title ? `${esc(client)} · ` : ''}${esc(p.current_status || 'No status yet')}</p>
                     <div class="progress" title="${pct}% done"><span style="width:${pct}%"></span></div>
                 </div>
@@ -648,14 +648,14 @@
         }
     }
 
+    // Eight random characters after the name, so nobody can work a code out. No 0/O or 1/I/L: they're easy to mix up.
     function makeCode(title) {
         const base = (title || 'PROJECT').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'PROJ';
-        for (let i = 0; i < 50; i++) {
-            const code = base + String(Math.floor(Math.random() * 90) + 10);
-            if (!state.projects.some(p => p.code.toUpperCase() === code)) return code;
-        }
-        return base + Date.now().toString().slice(-4);
+        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const random = Array.from(crypto.getRandomValues(new Uint32Array(8)), n => chars[n % chars.length]).join('');
+        return `${base}-${random.slice(0, 4)}-${random.slice(4)}`;
     }
+    const isShortCode = code => code.replace(/-/g, '').length < 10;
 
     function openProjectEditor(project, presetClientId) {
         const isNew = !project;
@@ -675,7 +675,9 @@
             <label>Client <select name="client_id">${clientOptions}</select></label>
             <label>Project name <span class="hint">e.g. "Wedding photos". Shown under the client's name in the portal</span>
                 <input type="text" name="title" required maxlength="120" value="${esc(project.title)}"></label>
-            <label>Tracking code <span class="hint">the client types this into the Client Portal</span>
+            <label>Tracking code <span class="hint">${!isNew && isShortCode(project.code)
+                ? 'this one is short: press New code, save, then send the client their new link'
+                : 'the client types this into the Client Portal'}</span>
                 <div class="row" style="flex-wrap:nowrap">
                     <input type="text" name="code" required maxlength="20" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" title="Letters and numbers only" style="text-transform:uppercase;font-family:ui-monospace,monospace" value="${esc(project.code)}">
                     <button type="button" class="btn" id="gen-code" style="flex:0 0 auto">New code</button>
