@@ -124,13 +124,18 @@
       <h3>Where was I?</h3>
       <p>I'm good with maps, and at GeoGuessr. Your turn: put a pin where you think I took each photo. The first one's the temple above. Five rounds, scored the same way.</p>
     </div>
-    <!-- To add a photo: copy one <li>, change the picture, the latitude and longitude, the description (don't give it away) and the caption shown after the guess. -->
+    <!-- To add a photo: copy one <li>, change the picture, the latitude and longitude, the description (don't give it away) and the caption shown after the guess.
+         data-hard puts it in the second game. data-clip="horse" uses the clip video/horse.mp4, which goes all the way round and loops. -->
     <ol class="photos">
       <li data-at="13.7510,100.5010"><picture><source srcset="/me/img/photo-1.avif" type="image/avif"><img src="/me/img/photo-1.webp" width="1600" height="900" loading="lazy" alt="A temple with orange and green roofs from the air, with a city of tower blocks behind it"></picture><p>Wat Suthat, Bangkok.</p></li>
-      <li data-at="54.4400,-3.0900"><picture><source srcset="/me/img/photo-2.avif" type="image/avif"><img src="/me/img/photo-2.webp" width="2000" height="1125" loading="lazy" alt="Craggy hills above a green valley with stone walls and fields"></picture><p>The Langdale Pikes, in the Lake District.</p></li>
-      <li data-at="58.1889,-5.3382"><picture><source srcset="/me/img/photo-3.avif" type="image/avif"><img src="/me/img/photo-3.webp" width="1600" height="900" loading="lazy" alt="A white sand beach and clear green water, with rocky hills and a few white houses"></picture><p>Clachtoll, on the north-west coast of Scotland.</p></li>
-      <li data-at="51.5777,-1.5668"><picture><source srcset="/me/img/photo-4.avif" type="image/avif"><img src="/me/img/photo-4.webp" width="1600" height="900" loading="lazy" alt="A long white figure cut into a grass hillside, seen from above"></picture><p>The Uffington White Horse, Oxfordshire.</p></li>
-      <li data-at="51.5755,-1.5687"><picture><source srcset="/me/img/photo-5.avif" type="image/avif"><img src="/me/img/photo-5.webp" width="1600" height="900" loading="lazy" alt="A round earthwork on a hilltop with yellow fields behind it"></picture><p>Uffington Castle. It's on the same hill as the last one, about 300&nbsp;m away.</p></li>
+      <li data-at="54.4360,-3.0979"><picture><source srcset="/me/img/photo-2.avif" type="image/avif"><img src="/me/img/photo-2.webp" width="2000" height="1125" loading="lazy" alt="Craggy hills above a green valley with stone walls and fields"></picture><p>The Langdale Pikes, in the Lake District.</p></li>
+      <li data-at="58.1888,-5.3387"><picture><source srcset="/me/img/photo-3.avif" type="image/avif"><img src="/me/img/photo-3.webp" width="1600" height="900" loading="lazy" alt="A white sand beach and clear green water, with rocky hills and a few white houses"></picture><p>Clachtoll, on the north-west coast of Scotland.</p></li>
+      <li data-at="51.5777,-1.5668" data-clip="horse"><picture><source srcset="/me/img/photo-4.avif" type="image/avif"><img src="/me/img/photo-4.webp" width="1600" height="900" loading="lazy" alt="A long white figure cut into a grass hillside, seen from above"></picture><p>The Uffington White Horse, Oxfordshire. It's about 3,000 years old, and best seen from the air.</p></li>
+      <li data-at="13.74,100.57"><picture><source srcset="/me/img/photo-6.avif" type="image/avif"><img src="/me/img/photo-6.webp" width="1600" height="900" loading="lazy" alt="A city of tower blocks seen from high up, under a cloudy evening sky, running all the way to a flat horizon"></picture><p>Bangkok again, looking west over Sukhumvit.</p></li>
+      <li data-at="54.4394,-3.0999" data-hard><picture><source srcset="/me/img/photo-7.avif" type="image/avif"><img src="/me/img/photo-7.webp" width="1600" height="900" loading="lazy" alt="A pale path zigzagging down a green hillside beside a long stone wall, seen from above"></picture><p>The path from Great Langdale up to Side Pike, in the Lake District.</p></li>
+      <li data-at="58.1874,-5.3371" data-hard><picture><source srcset="/me/img/photo-8.avif" type="image/avif"><img src="/me/img/photo-8.webp" width="1600" height="900" loading="lazy" alt="A grassy headland with slabs of dark rock running down into a blue sea"></picture><p>The Split Rock, across the bay from the beach at Clachtoll. The place is named after it.</p></li>
+      <li data-at="51.5774,-1.5664" data-hard><picture><source srcset="/me/img/photo-5.avif" type="image/avif"><img src="/me/img/photo-5.webp" width="1600" height="900" loading="lazy" alt="A round earthwork on a hilltop with yellow fields behind it"></picture><p>Uffington Castle, an Iron Age hill fort, from above the White Horse.</p></li>
+      <li data-at="51.5401,-1.5905" data-hard><picture><source srcset="/me/img/photo-9.avif" type="image/avif"><img src="/me/img/photo-9.webp" width="1600" height="900" loading="lazy" alt="A road curving between a wood and a grassy hill with sheep on it"></picture><p>The B4000 past Ashdown House, Oxfordshire.</p></li>
     </ol>
   </div>
   <p class="wrap more">More on Instagram, <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>. If you want to hire me for a shoot, that's <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
@@ -200,7 +205,7 @@
     <ul>
       <li><a href="https://federalise.eu/"><b>Federalise Europe</b></a><p>An independent citizens' campaign for a federal Europe: end the national veto, build a European democracy.</p></li>
       <li><a href="https://endmarginalpricing.org/"><b>End Marginal Pricing</b></a><p>A UK energy campaign. It explains how gas sets the price of electricity, pushes for fixed-price contracts for clean power, and helps you write to your MP.</p></li>
-      <li><a href="https://pip.dylan-c54.workers.dev/"><b>Pip</b></a><p>Small language models, trained from scratch.</p></li>
+      <li><a href="https://pip.dylan-c54.workers.dev/"><b>Pip</b></a><p>Small language models, trained from scratch. You can talk to one in your browser. Asked for the capital of Mars, it said "The capital of France is Paris."</p></li>
     </ul>
   </div>
 </section>

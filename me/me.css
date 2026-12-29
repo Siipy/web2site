@@ -679,7 +679,27 @@ h3 {
   object-fit: cover;
   display: block;
 }
+.game .shot video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.game .shot.spin {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.game .shot.spin:active {
+  cursor: grabbing;
+}
+.game .shot:focus-visible {
+  outline-offset: -6px;
+}
 .game .round {
+  pointer-events: none;
   position: absolute;
   left: var(--edge);
   top: 22px;
@@ -799,7 +819,7 @@ h3 {
   }
   .game .shot,
   .game .shot picture {
-    position: static;
+    position: relative;
     display: block;
   }
   .game .shot img {

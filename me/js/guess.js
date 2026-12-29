@@ -1,5 +1,6 @@
 // "Where was I?" Reads the photo list in the page and turns it into a game.
 import { asset, image, clamp, lerp } from './gl.js';
+import { load, spin } from './spin.js';
 
 const RAD = Math.PI / 180,
   my = lat => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2));
@@ -251,13 +252,21 @@ class World {
   }
 }
 
+const WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
 export function start(root) {
-  const items = [...root.querySelectorAll('.photos li')].map(li => ({
+  const all = [...root.querySelectorAll('.photos li')].map(li => ({
     at: li.dataset.at.split(',').map(Number),
     li,
     img: li.querySelector('img'),
     text: li.querySelector('p').innerHTML,
+    clip: li.dataset.clip,
+    hard: 'hard' in li.dataset,
   }));
+  // two games: the first one, then the photos marked data-hard
+  const sets = [all.filter(p => !p.hard), all.filter(p => p.hard)];
+  let items = sets[0],
+    letgo = () => {};
   const list = root.querySelector('.photos');
   list.hidden = true;
   const game = el(
@@ -271,14 +280,13 @@ export function start(root) {
   // the same photos without the game: every picture back in the list, with its caption
   swap.onclick = () => {
     const off = list.hidden;
-    if (off) items.forEach(p => p.li.prepend(p.img.closest('picture') || p.img));
+    letgo();
+    if (off) all.forEach(p => p.li.prepend(p.img.closest('picture') || p.img));
     list.hidden = !off;
     game.hidden = off;
     swap.textContent = off ? 'Play the game instead' : 'Just show me the photos';
     if (!off) {
-      i = 0;
-      total = 0;
-      show();
+      begin(sets[0]);
     }
     root.scrollIntoView({ block: 'start' });
   };
@@ -300,15 +308,23 @@ export function start(root) {
   const [zi, zo] = game.querySelectorAll('.zoom button');
   zi.onclick = () => map.zoom(1.7);
   zo.onclick = () => map.zoom(1 / 1.7);
+  const begin = set => {
+    items = set;
+    i = total = 0;
+    show();
+  };
   const show = () => {
     state = 'guess';
     guess = null;
-    const p = items[i];
+    const p = items[i],
+      count = `Photo ${i + 1} of ${items.length}`;
+    letgo();
     p.img.loading = 'eager';
     shot.replaceChildren(p.img.closest('picture') || p.img);
+    letgo = p.clip ? spin(shot, p.clip, p.img.alt, () => (round.textContent = `${count}. Drag it to fly round.`)) : () => {};
     game.classList.remove('done', 'end');
     verdict.innerHTML = '';
-    round.textContent = `Photo ${i + 1} of ${items.length}`;
+    round.textContent = count;
     go.textContent = 'Put a pin on the map';
     go.disabled = true;
     map.pins = [];
@@ -320,6 +336,7 @@ export function start(root) {
     map.size();
     const n = items[i + 1];
     if (n) n.img.loading = 'eager';
+    if (n?.clip && !navigator.connection?.saveData) load(n.clip).catch(() => {});
   };
   go.onclick = () => {
     if (state === 'guess' && guess) {
@@ -353,12 +370,13 @@ export function start(root) {
       game.classList.add('end');
       round.textContent = '';
       verdict.innerHTML = `<p class="total"><b>${num(total)}</b> out of ${num(m)}.</p><p>${r > 0.97 ? 'Suspicious.' : r > 0.8 ? 'Good. You have done this before.' : r > 0.5 ? 'Not bad.' : 'Room for improvement.'}</p>`;
-      go.textContent = 'Play again';
-    } else {
-      i = 0;
-      total = 0;
-      show();
-    }
+      const first = items === sets[0];
+      go.textContent = !sets[1].length
+        ? 'Play again'
+        : first
+          ? `Try ${WORD[sets[1].length]} harder ones`
+          : `Play the first ${WORD[sets[0].length]} again`;
+    } else begin(items === sets[0] && sets[1].length ? sets[1] : sets[0]);
   };
   show();
   window.__guess = { map, go };
