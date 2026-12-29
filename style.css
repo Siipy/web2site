@@ -779,3 +779,13 @@ a { color: inherit; }
 .drone-studio a, .footer-studio a { color: var(--light, #f3f0e8); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(212, 169, 121, .7); }
 .drone-studio a:hover, .footer-studio a:hover { text-decoration-color: currentColor; }
 .footer-studio { margin: 0; }
+
+/* Privacy line by the contact form, and the pause button on the drone video */
+.contact-privacy { margin: 0 0 1.2rem; color: #a4a79e; font-size: .85rem; line-height: 1.6; }
+.contact-privacy a { color: var(--light, #f3f0e8); text-underline-offset: 3px; }
+.drone-toggle { position: absolute; right: 6%; bottom: 1.5rem; z-index: 3; padding: .6rem 1rem; border: 1px solid rgba(255, 255, 255, .6); background: rgba(17, 19, 16, .75); color: #fff; font: inherit; font-size: .8rem; cursor: pointer; }
+.drone-toggle:hover { background: #111310; }
+@media (max-width: 768px) {
+    .drone-overlay { padding-bottom: 5rem; }
+    .drone-toggle { right: 16px; bottom: 1rem; }
+}
