@@ -20,7 +20,7 @@
 <link rel="modulepreload" href="/me/js/mesh.js">
 <link rel="modulepreload" href="/me/js/diver.js">
 <link rel="modulepreload" href="/me/js/fish.js">
-<noscript><link rel="stylesheet" href="/me/plain.css"><style>.staff,.staff+p,.menu button,.guess-top p{display:none}</style></noscript>
+<noscript><link rel="stylesheet" href="/me/plain.css"><style>.staff,.staff+p,.menu button,.guess-top p{display:none}.orbit{height:auto!important}.orbit .hold{height:auto!important}.film{height:60vh}</style></noscript>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -93,14 +93,25 @@
 </section>
 
 <section class="camera" id="camera">
-  <div class="wrap">
-    <h2>Camera</h2>
-    <p class="lead">I take photos, shoot video and fly a camera drone. I also write and shoot for local publications, including <span class="fill">[SCHOOL_PAPER_PLACEHOLDER]</span>.</p>
+  <div class="orbit" id="orbit">
+    <div class="hold">
+      <div class="wrap">
+        <h2>Camera</h2>
+        <p class="lead">I take photos, shoot video and fly a camera drone. I also write and shoot for local publications, including <span class="fill">[SCHOOL_PAPER_PLACEHOLDER]</span>.</p>
+      </div>
+      <div class="film">
+        <picture>
+          <source media="(max-aspect-ratio:9/10)" srcset="/me/img/orbit-tall.avif" type="image/avif"><source media="(max-aspect-ratio:9/10)" srcset="/me/img/orbit-tall.webp">
+          <source srcset="/me/img/orbit.avif" type="image/avif"><img src="/me/img/orbit.webp" width="1440" height="810" loading="lazy" alt="Drone footage flying round a temple with orange and green roofs, with a city behind it">
+        </picture>
+        <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      </div>
+    </div>
   </div>
   <div class="guess" id="guess">
     <div class="wrap guess-top">
       <h3>Where was I?</h3>
-      <p>I'm good with maps, and at GeoGuessr. Your turn: put a pin where you think I took each photo. Five rounds, scored the same way.</p>
+      <p>I'm good with maps, and at GeoGuessr. Your turn: put a pin where you think I took each photo. The first one's the temple above. Five rounds, scored the same way.</p>
     </div>
     <!-- To add a photo: copy one <li>, change the picture, the latitude and longitude, the description (don't give it away) and the caption shown after the guess. -->
     <ol class="photos">
