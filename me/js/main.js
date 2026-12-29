@@ -1,4 +1,4 @@
-// Draws the fixed scene behind the page: the map, then the dive.
+// Draws the scene behind the first part of the page: the map, the dive, the way up.
 import { asset, clamp, lerp, smooth, reduced } from './gl.js';
 import { Dive, Sky } from './dive.js';
 import { Diver } from './diver.js';

@@ -23,7 +23,6 @@
 <noscript><link rel="stylesheet" href="/me/plain.css"><style>.staff,.staff+p,.menu button,.guess-top p{display:none}.orbit{height:auto!important}.orbit .hold{height:auto!important}.film{height:60vh}</style></noscript>
 </head>
 <body>
-<canvas id="scene" aria-hidden="true"></canvas>
 
 <nav class="menu" aria-label="Sections">
   <a class="site" href="/">dylanalcoy.com</a>
@@ -40,6 +39,9 @@
 </nav>
 
 <main>
+
+<div class="scene">
+<div class="rail" aria-hidden="true"><canvas id="scene"></canvas></div>
 
 <header class="hero" id="top">
   <svg class="route" aria-hidden="true"><path class="route-bg"/><path class="route-line"/><path class="route-done"/><circle class="dot a" r="7"/><circle class="dot b" r="7"/>
@@ -91,6 +93,8 @@
     <p class="sky"><b>120&nbsp;m</b> That's as high as a drone is allowed to go in the UK.</p>
   </div>
 </section>
+
+</div>
 
 <section class="camera" id="camera">
   <div class="orbit" id="orbit">

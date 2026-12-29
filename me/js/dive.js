@@ -110,7 +110,7 @@ export class Dive {
 const SKY = `
 uniform vec2 uRes; uniform float uT,uAlt; out vec4 o; ${WATER.slice(WATER.indexOf('float hash'), WATER.indexOf('// torch'))}
 float fbm(vec2 p){ float a=.5,r=0.; for(int i=0;i<5;i++){ r+=a*vn(p); p=p*2.03+7.1; a*=.5; } return r; }
-void main(){ vec2 p=gl_FragCoord.xy/uRes; float w=uRes.x/uRes.y, h=uAlt+(p.y-.5)*26.; vec3 c=mix(vec3(.90,.965,.94),vec3(.66,.86,.90),smoothstep(-8.,22.,h)); c=mix(c,vec3(.42,.73,.86),smoothstep(14.,95.,h)); c=mix(c,vec3(.749,.890,.918),smoothstep(100.,128.,uAlt));
+void main(){ vec2 p=gl_FragCoord.xy/uRes; float w=uRes.x/uRes.y, h=uAlt+(p.y-.5)*26.; vec3 c=mix(vec3(.90,.965,.94),vec3(.66,.86,.90),smoothstep(-8.,22.,h)); c=mix(c,vec3(.42,.73,.86),smoothstep(14.,95.,h)); c=mix(c,vec3(.749,.890,.918),smoothstep(100.,121.5,uAlt));
   vec2 q=vec2(p.x*w*2.1+uT*.012,p.y*2.6+uAlt*.10); float n=fbm(q*vec2(1.,1.5)+fbm(q*2.)*.5), k=smoothstep(.56,.80,n)*smoothstep(4.,30.,uAlt)*(1.-smoothstep(96.,122.,uAlt)); float s=fbm(q*vec2(1.,1.5)+vec2(.10,-.16)+fbm(q*2.)*.5); c=mix(c,mix(vec3(.80,.90,.94),vec3(1.),clamp((n-s)*3.5+.65,0.,1.)),k*.9);
   c+=(hash(gl_FragCoord.xy)-.5)*.006; o=vec4(c,1.); }`;
 export class Sky {
