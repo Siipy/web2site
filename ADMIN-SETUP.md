@@ -98,6 +98,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
 - **Update 10 (review link):** paste [`supabase/update-10-review-link.sql`](supabase/update-10-review-link.sql) into the SQL Editor and click **Run**. It points the review-request email's **Leave a review** button at your Google review page.
+- **Shoot booking and calendar:** see **Shoot booking and calendar** below.
 
 ---
 
@@ -138,6 +139,38 @@ The enquiry replies use this too, so you only do it once.
 - Nothing is ever sent twice: the **Sent** list shows every email, and anyone who couldn't be emailed (for example a client with no email address).
 - When you first run the SQL, unpaid projects start their 3/7/14-day count from that day, so no client gets a "final reminder" straight away. Review requests are never sent for projects finished more than 60 days ago.
 - Weather comes from Open-Meteo and postcodes from postcodes.io. Both are free and need no account. There's no free airspace API, so the airspace check stays a one-tap manual step from the alert email.
+
+---
+
+## Shoot booking and calendar
+
+The **Calendar** tab shows your shoots and which days are free. Clients see the free days at **ascotphotography.uk/book** and can ask for one. Asking never books anything: every request waits for you to confirm it.
+
+### Set it up (about 5 minutes, once)
+
+1. Run updates 3, 5 and 6 first if you haven't.
+2. Supabase > **SQL Editor** > **New query**. Paste all of [`supabase/update-shoot-booking.sql`](supabase/update-shoot-booking.sql) and click **Run**. You should see a row that starts with "Done". Nothing needs redeploying.
+3. Open the dashboard's **Calendar** tab. Under **Your usual week**, tick the days you normally work, and mark any days you're away as **Not free**. Bank holidays up to the end of 2029 are already marked.
+4. Switch on **Let clients ask for dates online**. Until then, the page tells people to send an enquiry instead.
+
+### Using it
+
+- **When someone asks for a date,** it shows at the top of the Calendar tab, and also in **Enquiries** with an AI quote draft like any other enquiry. You get an email through Formspree too.
+- **Quote first, then confirm.** Send the quote from the enquiry. Once the client accepts, press **Confirm…** in the Calendar tab. That adds the client and the project, and emails them the date with their portal link. You can change the email before it goes.
+- **Hold the day** stops anyone else asking for it while you wait to hear back. Without a hold, other people can still ask for the same day.
+- **Can't do it…** emails the client the closest free days instead.
+- **Other enquiries** (chat, email or the contact form) can be booked in the same way: open the enquiry and press **Book a shoot…**
+- **Moving or cancelling a shoot:** press **Open** on the day, then change or clear **Shoot date**. The old day becomes free again. The client isn't emailed about this, so tell them yourself.
+- **One shoot a day:** a day with a shoot on it is never offered to clients. You can still add a second one yourself.
+
+### What the client sees
+
+- On the **Request a date** page: only which days are free. Never why a day isn't, your notes, or anyone's name.
+- In the **client portal**: the date, time and rough area (the town or first half of the postcode, never the full address). From 8 days before, it shows the forecast too, from MET Norway. It uses your wind limit from the Automations tab.
+
+### Limits
+
+At most 15 date requests an hour across everyone, and 3 waiting requests per email address, so nobody can flood your calendar.
 
 ---
 

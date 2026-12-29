@@ -195,7 +195,7 @@ begin
     raise exception 'already waiting';
   end if;
 
-  -- Written out in words, because this line also goes in the holding email and to the AI draft.
+  -- Written out in words, because the enquiry and the AI draft show this line as it is.
   v_timing := to_char(p_date, 'FMDay FMDD FMMonth YYYY')
     || case v_part when 'any' then '' when 'sunset' then ', around sunset' else ', ' || v_part end
     || coalesce(', or ' || to_char(v_backup, 'FMDay FMDD FMMonth YYYY'), '')
