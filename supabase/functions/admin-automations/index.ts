@@ -198,44 +198,152 @@ function planReviews(projects: Project[], s: Settings): Planned[] {
 }
 
 // ---------------- 3. weather + airspace ----------------
-async function geocode(place: string): Promise<{ lat: number; lon: number; label: string } | null> {
-  const q = place.trim();
-  if (/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(q)) {
-    const r = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(q)}`);
-    if (r.ok) {
-      const j = await r.json();
-      if (j?.result) return { lat: j.result.latitude, lon: j.result.longitude, label: j.result.postcode };
-    }
+// Everything here is free for business use and needs no account or key:
+//   postcodes.io   finds the place
+//   MET Norway     wind, rain and sky, the same forecast clients see in their portal
+//   DWD            gusts and the chance of rain, which MET Norway doesn't forecast for the UK. DWD is the
+//                  German weather service. It covers stations all over the UK, and brightsky.dev serves it
+const MPH_PER_MS = 2.23694;
+const MPH_PER_KMH = 0.621371;
+const HAZARDS = ['thunder', 'fog', 'snow', 'sleet'];   // looked for in the forecasts' own words, e.g. "lightsnowshowers_day"
+const NOT_TOWNS = /^(kent|wales|scotland)$/i;          // also the names of tiny places somewhere else entirely
+const mph = Math.ceil;                                 // rounded up, so a speed over your limit never reads as equal to it
+
+async function getJson(from: string, url: string) {
+  let r: Response;
+  try {
+    r = await fetch(url, {
+      headers: { 'User-Agent': 'ascotvisuals-alerts/1.0 https://ascotphotography.uk' },   // MET Norway blocks programs that don't say whose they are
+      signal: AbortSignal.timeout(15_000),                                                  // a stuck service mustn't hold up the other emails
+    });
+  } catch {
+    throw new Error(`${from} didn't answer`);
   }
-  for (const country of ['&countryCode=GB', '']) {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${encodeURIComponent(q)}${country}`);
-    if (!r.ok) continue;
-    const hit = (await r.json())?.results?.[0];
-    if (hit) return { lat: hit.latitude, lon: hit.longitude, label: [hit.name, hit.admin1].filter(Boolean).join(', ') };
+  if (r.status === 404) return null;                   // no such postcode, or no weather station nearby
+  if (!r.ok) throw new Error(`${from} answered ${r.status}`);
+  return await r.json();
+}
+
+type NamedPlace = { name_1: string; name_2: string | null; county_unitary: string | null; district_borough: string | null; latitude: number; longitude: number };
+async function geocode(place: string): Promise<{ lat: number; lon: number; label: string } | null> {
+  const text = place.trim();
+  const ask = async (path: string) => (await getJson('postcodes.io', `https://api.postcodes.io/${path}`))?.result;
+
+  // Coordinates, the way Google Maps copies them.
+  const point = /^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/.exec(text);
+  if (point) return { lat: Number(point[1]), lon: Number(point[2]), label: text };
+
+  // A postcode anywhere in the address, or just the first half of one at the end.
+  const whole = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i.exec(text);
+  const half = whole?.[1] ?? /\b([A-Z]{1,2}\d[A-Z\d]?)$/i.exec(text)?.[1];
+  const spot = (whole && await ask(`postcodes/${whole[1]}${whole[2]}`)) || (half && await ask(`outcodes/${half}`));
+  if (spot?.latitude) return { lat: spot.latitude, lon: spot.longitude, label: spot.postcode ?? spot.outcode };
+
+  // The last part of the address that's a town or village. If a few share the name, the one nearest Ascot.
+  const plain = (name: string | null) => (name ?? '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+  const fromAscot = (p: NamedPlace) => Math.hypot(p.latitude - 51.41, (p.longitude + 0.68) * 0.62);
+  for (const part of text.split(/[,\n]/).map((t) => t.trim()).reverse()) {
+    if (!plain(part) || NOT_TOWNS.test(part)) continue;
+    const found: NamedPlace[] = (await ask(`places?limit=100&q=${encodeURIComponent(part)}`)) ?? [];
+    const same = found.filter((p) => plain(p.name_1) === plain(part) || plain(p.name_2) === plain(part));
+    const town = same.sort((a, b) => fromAscot(a) - fromAscot(b))[0];
+    if (town) {
+      const name = plain(town.name_1) === plain(part) ? town.name_1 : town.name_2;
+      return { lat: town.latitude, lon: town.longitude, label: [name, town.county_unitary ?? town.district_borough].filter(Boolean).join(', ') };
+    }
   }
   return null;
 }
 
-type Forecast = { wind: number; gust: number; rainChance: number; rainMm: number; windHour: string; gustHour: string; rainHour: string };
-async function forecast(lat: number, lon: number, date: string): Promise<Forecast | null> {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&hourly=wind_speed_10m,wind_gusts_10m,precipitation_probability,precipitation&wind_speed_unit=mph` +
-    `&timezone=${encodeURIComponent(TIME_ZONE)}&start_date=${date}&end_date=${date}`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
-  const h = (await r.json())?.hourly;
-  if (!h?.time?.length) return null;
-  const f: Forecast = { wind: 0, gust: 0, rainChance: 0, rainMm: 0, windHour: '', gustHour: '', rainHour: '' };
-  h.time.forEach((t: string, i: number) => {
-    const hour = Number(t.slice(11, 13));
-    if (hour < WORK_HOURS[0] || hour > WORK_HOURS[1]) return;
-    const w = h.wind_speed_10m?.[i] ?? 0, g = h.wind_gusts_10m?.[i] ?? 0, pc = h.precipitation_probability?.[i] ?? 0;
-    if (w > f.wind) { f.wind = w; f.windHour = t.slice(11, 16); }
-    if (g > f.gust) { f.gust = g; f.gustHour = t.slice(11, 16); }
-    if (pc > f.rainChance) { f.rainChance = pc; f.rainHour = t.slice(11, 16); }
-    f.rainMm += h.precipitation?.[i] ?? 0;
-  });
+async function metNorway(lat: number, lon: number, date: string) {
+  const data = await getJson('MET Norway', `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`);
+  const f = { wind: -1, windHour: '', rainMm: 0, hazards: {} as Record<string, string> };
+  for (const entry of data?.properties?.timeseries ?? []) {
+    const time = new Date(entry.time);
+    const clock = time.toLocaleTimeString('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
+    const hour = Number(clock.slice(0, 2));
+    if (time.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }) !== date || hour < WORK_HOURS[0] || hour > WORK_HOURS[1]) continue;
+    const wind = entry.data.instant.details.wind_speed * MPH_PER_MS;
+    if (wind > f.wind) { f.wind = wind; f.windHour = clock; }
+    const next = entry.data.next_1_hours ?? entry.data.next_6_hours;
+    if (!next || hour === WORK_HOURS[1]) continue;     // rain after the last hour doesn't matter
+    f.rainMm += next.details?.precipitation_amount ?? 0;
+    for (const h of HAZARDS) if (next.summary.symbol_code.includes(h)) f.hazards[h] ??= clock;
+  }
+  return f.wind < 0 ? null : f;
+}
+
+async function germanService(lat: number, lon: number, date: string) {
+  const oClock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+  // Each entry covers the time before it, so the first one wanted is an hour into the day.
+  const data = await getJson('DWD', `https://api.brightsky.dev/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}` +
+    `&date=${date}T${oClock(WORK_HOURS[0] + 1)}&last_date=${date}T${oClock(WORK_HOURS[1])}&tz=${encodeURIComponent(TIME_ZONE)}`);
+  if (!data?.weather?.length) return null;
+  const f = {
+    wind: 0, windHour: '', rainMm: 0, hazards: {} as Record<string, string>, station: '',
+    gust: null as number | null, gustHour: '', rainChance: null as number | null, rainHours: '',
+  };
+  for (const w of data.weather) {
+    const clock = w.timestamp.slice(11, 16);
+    const wind = (w.wind_speed ?? 0) * MPH_PER_KMH;
+    if (wind > f.wind) { f.wind = wind; f.windHour = clock; }
+    const gust = w.wind_gust_speed === null ? -1 : w.wind_gust_speed * MPH_PER_KMH;
+    if (gust > (f.gust ?? -1)) { f.gust = gust; f.gustHour = clock; }
+    f.rainMm += w.precipitation ?? 0;
+    for (const h of HAZARDS) if (w.condition?.includes(h)) f.hazards[h] ??= clock;
+    // UK stations give the chance of rain for six hours at a time. Some have it hour by hour too.
+    const sixHours = w.precipitation_probability_6h !== null;
+    const chance = sixHours ? w.precipitation_probability_6h : w.precipitation_probability;
+    if (chance !== null && chance > (f.rainChance ?? -1)) {
+      f.rainChance = chance;
+      f.rainHours = `between ${oClock(Number(clock.slice(0, 2)) - (sixHours ? 6 : 1))} and ${clock}`;
+    }
+  }
+  const { station_name, distance } = data.sources[0];
+  const name = station_name.toLowerCase().replace(/(^|[^a-z'])[a-z]/g, (c: string) => c.toUpperCase());
+  const miles = Math.round(distance / 1609);
+  f.station = `${name} (${miles > 1 ? `${miles} miles` : 'about a mile'} away)`;
   return f;
+}
+
+type Forecast = {
+  wind: number; windHour: string; rainMm: number; hazards: Record<string, string>;
+  gust: number | null; gustHour: string; rainChance: number | null; rainHours: string; source: string;
+};
+// If one service is down the other fills in, except that only DWD has gusts and the chance of rain.
+async function forecast(lat: number, lon: number, date: string): Promise<Forecast> {
+  const failed: string[] = [];
+  const orNull = <T>(answer: Promise<T>) => answer.catch((e: Error) => { failed.push(e.message); return null; });
+  const [met, dwd] = await Promise.all([orNull(metNorway(lat, lon, date)), orNull(germanService(lat, lon, date))]);
+  const main = met ?? dwd;
+  if (!main) throw new Error(failed.join(', ') || 'nothing for that day yet');
+  if (failed.length) console.warn(failed.join(', '));
+  const f: Forecast = {
+    wind: main.wind, windHour: main.windHour, rainMm: main.rainMm, hazards: main.hazards,
+    gust: dwd?.gust ?? null, gustHour: dwd?.gustHour ?? '', rainChance: dwd?.rainChance ?? null, rainHours: dwd?.rainHours ?? '',
+    source: [
+      met && 'Wind and rain: MET Norway.',
+      dwd && `${met ? 'Gusts and chance of rain' : 'Forecast'}: DWD, the German weather service, for ${dwd.station}.`,
+    ].filter(Boolean).join(' '),
+  };
+  // The two can disagree, but a gust is never less than the wind.
+  if (f.gust !== null && f.gust < f.wind) { f.gust = f.wind; f.gustHour = f.windHour; }
+  return f;
+}
+
+// The Met Office names each forecast page after its geohash, a short code for a spot on the map.
+function metOfficeLink(lat: number, lon: number): string {
+  const lats = [-90, 90], lons = [-180, 180];
+  let code = '', bits = 0;
+  for (let i = 0; i < 45; i++) {
+    const [range, value] = i % 2 ? [lats, lat] : [lons, lon];
+    const middle = (range[0] + range[1]) / 2;
+    const upper = value >= middle;
+    range[upper ? 0 : 1] = middle;
+    bits = bits * 2 + (upper ? 1 : 0);
+    if (i % 5 === 4) { code += '0123456789bcdefghjkmnpqrstuvwxyz'[bits]; bits = 0; }
+  }
+  return `https://weather.metoffice.gov.uk/forecast/${code}`;
 }
 
 async function planWeather(projects: Project[], s: Settings): Promise<Planned[]> {
@@ -257,35 +365,44 @@ async function planWeather(projects: Project[], s: Settings): Promise<Planned[]>
       continue;
     }
     if (!place || !f) {
-      out.push({ ...base, subject: `Weather check: ${p.title}`, html: '', skip: `couldn't find "${p.job_location}" on the map` });
+      out.push({ ...base, subject: `Weather check: ${p.title}`, html: '', skip: `couldn't find "${p.job_location}" on the map. Use a postcode, or coordinates from Google Maps` });
       continue;
     }
     const problems: string[] = [];
-    if (f.wind > s.wind_limit_mph) problems.push(`wind up to <strong>${Math.round(f.wind)} mph</strong> around ${f.windHour} (your limit ${s.wind_limit_mph})`);
-    if (f.gust > s.gust_limit_mph) problems.push(`gusts up to <strong>${Math.round(f.gust)} mph</strong> around ${f.gustHour} (your limit ${s.gust_limit_mph})`);
-    if (f.rainChance >= s.rain_chance_limit) problems.push(`<strong>${f.rainChance}% chance of rain</strong> around ${f.rainHour} (your limit ${s.rain_chance_limit}%)`);
+    if (f.wind > s.wind_limit_mph) problems.push(`wind up to <strong>${mph(f.wind)} mph</strong> around ${f.windHour} (your limit ${s.wind_limit_mph})`);
+    if (f.gust !== null && f.gust > s.gust_limit_mph) problems.push(`gusts up to <strong>${mph(f.gust)} mph</strong> around ${f.gustHour} (your limit ${s.gust_limit_mph})`);
+    if (f.rainChance !== null && f.rainChance >= s.rain_chance_limit) problems.push(`<strong>${f.rainChance}% chance of rain</strong> ${f.rainHours} (your limit ${s.rain_chance_limit}%)`);
+    if (f.rainChance === null && f.rainMm >= 1) problems.push(`<strong>${f.rainMm.toFixed(1)} mm of rain</strong>`);
+    for (const [hazard, clock] of Object.entries(f.hazards)) problems.push(`<strong>${hazard}</strong> around ${clock}`);
     const bad = problems.length > 0;
+    const noGusts = f.gust === null;
     const lat = place.lat.toFixed(5), lon = place.lon.toFixed(5);
     const when = prettyDate(p.job_date);
-    const summary = `Wind up to ${Math.round(f.wind)} mph, gusts ${Math.round(f.gust)} mph, ${f.rainChance}% max chance of rain (${f.rainMm.toFixed(1)} mm), ${WORK_HOURS[0]}:00 to ${WORK_HOURS[1]}:00.`;
+    const gusts = f.gust === null ? 'no gust forecast this time' : `gusts ${mph(f.gust)} mph`;
+    const rain = f.rainChance === null ? `${f.rainMm.toFixed(1)} mm of rain` : `${f.rainChance}% max chance of rain (${f.rainMm.toFixed(1)} mm)`;
+    const summary = `Wind up to ${mph(f.wind)} mph, ${gusts}, ${rain}, ${WORK_HOURS[0]}:00 to ${WORK_HOURS[1]}:00.`;
+    const verdict = [
+      bad ? `Watch out for:<br>• ${problems.join('<br>• ')}` : '',
+      noGusts ? `There's no gust forecast this time${bad ? '' : ', but the rest is inside your limits'}. Check the gusts on the Met Office page below before you fly.` : '',
+    ].filter(Boolean);
     out.push({
       ...base,
-      subject: bad ? `⚠ Weather warning for ${p.title} on ${when}` : `Forecast OK for ${p.title} on ${when}`,
+      subject: bad ? `⚠ Weather warning for ${p.title} on ${when}` : `${noGusts ? 'Check the gusts' : 'Forecast OK'} for ${p.title} on ${when}`,
       html: emailHtml(
         [
           `<strong>${esc(p.title)}</strong> (${esc(p.code)}) on <strong>${esc(when)}</strong> at ${esc(place.label)}.`,
-          bad ? `Over your limits:<br>• ${problems.join('<br>• ')}` : 'Everything is inside your limits.',
+          ...(verdict.length ? verdict : ['Everything is inside your limits.']),
           esc(summary),
           `<strong>Airspace:</strong> check the location on <a href="https://dronesafetymap.com/">Drone Safety Map</a> or the Drone Assist app. ` +
             `Coordinates to paste: <strong>${lat}, ${lon}</strong> · <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}">Open in Google Maps</a>`,
-          `<a href="https://open-meteo.com/en/docs#latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,wind_gusts_10m,precipitation_probability&wind_speed_unit=mph&timezone=Europe%2FLondon">See the hour-by-hour forecast</a>`,
+          `<a href="${metOfficeLink(place.lat, place.lon)}">See the Met Office's hour-by-hour forecast</a>`,
         ],
         undefined,
-        'Sent automatically by your dashboard. Turn it off in Automations.',
+        `${esc(f.source)}<br>Sent automatically by your dashboard. Turn it off in Automations.`,
       ),
       info: summary,
       skip: !isEmail(s.alert_email) ? 'no alert email set in Automations'
-        : (!bad && s.weather_only_bad ? `forecast OK, not emailed: ${summary}` : undefined),
+        : (!bad && !noGusts && s.weather_only_bad ? `forecast OK, not emailed: ${summary}` : undefined),
     });
   }
   return out;

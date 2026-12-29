@@ -96,6 +96,7 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 6 (automatic emails):** see **Automatic emails** below.
 - **Update 7 (AI reply drafts with quotes):** see **AI reply drafts** below.
 - **Shoot booking and calendar:** see **Shoot booking and calendar** below.
+- **Weather alerts from services that are free for business use:** redeploy `admin-automations`. Supabase > **Edge Functions** > `admin-automations` > **Code**, paste the new [`supabase/functions/admin-automations/index.ts`](supabase/functions/admin-automations/index.ts), **Deploy**, then turn **Verify JWT** off again. The old forecasts came from Open-Meteo, whose free service is for non-commercial use only.
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
 - **Update 10 (review link):** paste [`supabase/update-10-review-link.sql`](supabase/update-10-review-link.sql) into the SQL Editor and click **Run**. It points the review-request email's **Leave a review** button at your Google review page.
@@ -108,7 +109,7 @@ The **Automations** tab in the dashboard runs three things by itself every morni
 
 - **Unpaid invoice reminders.** When a project has a payment link and isn't ticked **Paid**, the client gets their link again 3, 7 and 14 days after you added it. Changing the link starts the count again.
 - **Review requests.** A few days after a project is finished (every step done) and paid, the client gets your Google review link, once. Update 10 sets the link to your Google review page (https://g.page/r/CZLmRzFSNue3ECE/review). You can change it in the Automations tab.
-- **Weather and airspace alerts (to you).** 48 hours before a shoot, you get the wind, gusts and chance of rain for that postcode, plus the coordinates and links for your airspace check. Fill in **Shoot date** and **Postcode or place** on the project.
+- **Weather and airspace alerts (to you).** 48 hours before a shoot, you get the wind, gusts and chance of rain there, plus the coordinates and links for your airspace check. The subject line warns you if anything is over your limits, or if thunder, fog or snow is likely. Fill in **Shoot date** and **Postcode or place** on the project. For somewhere without a postcode, paste its coordinates from Google Maps.
 
 Each project also has an **Automatic emails to this client** tick box, if you ever want to leave a client out.
 
@@ -138,7 +139,9 @@ The enquiry replies use this too, so you only do it once.
 - Clients' replies to reminders and review requests go to the **Send alerts to** address in the Automations tab.
 - Nothing is ever sent twice: the **Sent** list shows every email, and anyone who couldn't be emailed (for example a client with no email address).
 - When you first run the SQL, unpaid projects start their 3/7/14-day count from that day, so no client gets a "final reminder" straight away. Review requests are never sent for projects finished more than 60 days ago.
-- Weather comes from Open-Meteo and postcodes from postcodes.io. Both are free and need no account. There's no free airspace API, so the airspace check stays a one-tap manual step from the alert email.
+- Wind and rain come from MET Norway, the same forecast clients see in their portal. It has no gusts or chance of rain for the UK, so those come from the German weather service (DWD), which covers weather stations across the UK. Places come from postcodes.io. All of them are free for business use and need no account. There's no free airspace API, so the airspace check stays a one-tap manual step from the alert email.
+- The chance of rain is usually for six hours at a time, so it reads higher than an hourly figure would. If you get too many rain warnings, raise the rain limit in the Automations tab.
+- If the gusts can't be fetched, the alert still comes and asks you to check them on the Met Office page it links to.
 
 ---
 
