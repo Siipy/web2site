@@ -61,8 +61,9 @@ function drawLabels(map, p, now) {
 let map, sea, air;
 if (gl) {
   map = new ReliefMap(gl, TINY);
-  map.load('img/', Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1300);
-  sea = new Dive(gl); air = new Sky(gl); sea.load('img/');
+  const big = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1300 && innerWidth > 700;
+  map.load('img/', big);
+  sea = new Dive(gl); air = new Sky(gl); sea.load('img/', big);
   loadMesh(gl, 'img/diver.mesh').then(m => { sea.diver = new Diver(gl, m); });
 }
 export const state = { get W() { return W; }, get H() { return H; }, get M() { return M; }, get tops() { return tops; }, map, sea, gl };

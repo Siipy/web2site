@@ -45,7 +45,7 @@ void main(){
   col+=rays(X,top)*vec3(.30,.42,.40)*1.6;
   // reef far away in the haze: the same reef, mirrored and small
   vec2 q; float m;
-  q=vec2((9.5-(X-uCam.x*.55))/17.,(d-uCam.y*.42-10.6)/(17.*uWin.w/uWin.z)); if(uReady>0.&&q.x>0.&&q.x<1.&&q.y>.0&&q.y<1.){ m=smoothstep(.05,.40,texture(uSoft,q).r); col=mix(col,V*vec3(.66,.78,.85),m*uReady*.5); }
+  q=vec2((9.5-(X-uCam.x*.55))/17.,(d-uCam.y*.42-10.6)/(17.*uWin.w/uWin.z)); if(uReady>0.&&q.x>0.&&q.x<1.&&q.y>.0&&q.y<1.){ m=smoothstep(.05,.40,texture(uSoft,q).r)*smoothstep(0.,.16,q.y)*smoothstep(0.,.1,q.x)*smoothstep(1.,.9,q.x); col=mix(col,V*vec3(.66,.78,.85),m*uReady*.5); }
   // the reef itself
   vec2 uv=vec2((X-uWin.x)/uWin.z,(d-uWin.y)/uWin.w);
   if(uReady>0.&&uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){
@@ -54,8 +54,8 @@ void main(){
       float y=(1.-clamp((k-.251)/.749,0.,1.))*27.-9.; vec3 alb=lin(texture(uColour,uv).rgb), B=texture(uShape,uv).rgb;
       vec2 nxy=B.xy*2.-1.; vec3 n=vec3(nxy,-sqrt(max(.02,1.-dot(nxy,nxy)))); float L=B.z*B.z*1.05;
       float ca=vn(vec2(X*1.9+uT*.22,y*2.2-uT*.18))*vn(vec2(X*2.6-uT*.27,y*2.4+4.+uT*.2));
-      vec3 lit=ambient(alb,d)*(pow(L,1.15)*1.22+.03)*(1.+1.5*smoothstep(.18,.5,ca)*exp(-max(d-9.,0.)*.12)*max(n.y,0.))+alb*torch(vec3(X,-d,y),n,L);
-      float fog=1.-exp(-max(y+1.5,0.)*.052); col=mix(col,mix(tone(lit),V,fog),m);
+      vec3 lit=ambient(alb,d)*(1.-.34*smoothstep(.45,.8,alb.g))*(pow(L,1.15)*1.22+.03)*(1.+1.5*smoothstep(.18,.5,ca)*exp(-max(d-9.,0.)*.12)*max(n.y,0.))+alb*torch(vec3(X,-d,y),n,L);
+      float far=max(y-6.,0.), fog=1.-exp(-max(y+1.5,0.)*.047-far*far*.013); col=mix(col,mix(tone(lit),V,fog),m);
     }
   }
   // the beam in the water
@@ -75,9 +75,9 @@ export class Dive {
     this.tex = { colour: texture(gl), shape: texture(gl), depth: texture(gl, { mono: true }), soft: texture(gl, { mono: true }) }; this.on = 0;
     this.cam = { x: 0, d: 0 }; this.hand = [0, 0, -.6]; this.aim = { x: 0, d: 0, y: 3 }; this.power = 0;
   }
-  async load(base) {
-    const [c, s, d] = await Promise.all(['colour', 'shape', 'depth'].map(n => image(`${base}reef-${n}`)));
-    const k = 6, cv = new OffscreenCanvas(Math.ceil(d.width / k), Math.ceil(d.height / k)), x = cv.getContext('2d', { willReadFrequently: true });
+  async load(base, big) {
+    const [c, s, d] = await Promise.all(['colour', 'shape', 'depth'].map(n => image(`${base}reef${big ? '' : '-s'}-${n}`)));
+    const cv = new OffscreenCanvas(480, 396), x = cv.getContext('2d', { willReadFrequently: true });
     x.drawImage(d, 0, 0, cv.width, cv.height); this.map = { w: cv.width, h: cv.height, px: x.getImageData(0, 0, cv.width, cv.height).data };
     const m = new OffscreenCanvas(260, 214), mx = m.getContext('2d'); mx.filter = 'blur(1.2px)'; mx.drawImage(d, 0, 0, 260, 214); upload(this.gl, this.tex.soft, m);
     for (const [n, b] of [['colour', c], ['shape', s], ['depth', d]]) { upload(this.gl, this.tex[n], b); b.close(); await new Promise(r => setTimeout(r, 30)); }
