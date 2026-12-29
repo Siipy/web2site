@@ -32,6 +32,8 @@ const translations = {
         'drone.subtitle': 'Elevating visual storytelling through drone cinematography',
         'drone.eyebrow': 'A new perspective',
         'drone.cta': 'Start a project',
+        'drone.pause': 'Pause video',
+        'drone.play': 'Play video',
         'drone.studio': "Property, construction or survey work? That's",
         'contact.eyebrow': 'Have something in mind?',
         'contact.heading': "Let's make something memorable.",
@@ -40,6 +42,9 @@ const translations = {
         'contact.email': 'Email',
         'contact.message': 'Your Project Details',
         'contact.submit': 'Send Message',
+        'contact.privacy': 'I use your details to reply to you.',
+        'contact.privacyLink': 'How I handle them',
+        'footer.privacy': 'Privacy',
         'footer.note': 'Made to be remembered.',
         'footer.top': 'Back to top ↑',
         'footer.studio': 'Drone studio:',
@@ -78,6 +83,11 @@ const translations = {
         'contact.email': 'Email',
         'contact.message': 'Détails du Projet',
         'contact.submit': 'Envoyer le Message',
+        'contact.privacy': 'J’utilise vos coordonnées pour vous répondre.',
+        'contact.privacyLink': 'Ce que j’en fais (en anglais)',
+        'footer.privacy': 'Confidentialité (en anglais)',
+        'drone.pause': 'Mettre la vidéo en pause',
+        'drone.play': 'Lire la vidéo',
         'footer.note': 'Créé pour marquer les esprits.',
         'footer.top': 'Retour en haut ↑',
         'footer.studio': 'Studio drone :',
@@ -605,3 +615,24 @@ function initContactForm() {
         });
     }
 }
+
+// The drone video loops, so it needs a pause button. It stays still for people who ask for less motion.
+(function () {
+    const video = document.querySelector('.drone-video video');
+    const button = document.querySelector('#drone-toggle');
+    if (!video || !button) return;
+    const label = () => {
+        button.dataset.i18n = video.paused ? 'drone.play' : 'drone.pause';
+        button.textContent = translations[currentLanguage][button.dataset.i18n];
+    };
+    ['play', 'pause'].forEach(event => video.addEventListener(event, label));
+    button.addEventListener('click', () => {
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+    });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.removeAttribute('autoplay');
+        video.pause();
+    }
+    label();
+})();
