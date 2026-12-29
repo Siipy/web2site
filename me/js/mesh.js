@@ -19,11 +19,11 @@ export async function loadMesh(gl, url) {
 export const MESH_VS = `
 layout(location=0) in vec3 aP; layout(location=1) in uvec2 aB; layout(location=2) in vec3 aN; layout(location=3) in float aW; layout(location=4) in vec3 aC; layout(location=5) in float aA; layout(location=6) in float aG;
 uniform vec3 uLo,uSize; uniform vec4 uBone[12]; uniform mat3 uTurn; uniform vec3 uAt; uniform vec4 uView;   // view: scale x,y ; offset x,y (clip space)
-out vec3 vS,vN,vC; out float vA,vG;
+out vec3 vS,vN,vC,vP; out float vA,vG;
 vec3 bone(vec4 b,vec3 p,float m){ return vec3(b.x*p.x-b.y*p.z+b.z*m,p.y,b.y*p.x+b.x*p.z+b.w*m); }
 void main(){ vec3 p=uLo+aP*uSize; vec4 b0=uBone[aB.x], b1=uBone[aB.y];
   vec3 q=mix(bone(b1,p,1.),bone(b0,p,1.),aW), n=mix(bone(b1,aN,0.),bone(b0,aN,0.),aW);
-  vec3 w=uTurn*q+uAt; vN=uTurn*n; vS=w; vC=aC; vA=aA; vG=aG;                                   // x right, y away, z up
+  vec3 w=uTurn*q+uAt; vN=uTurn*n; vS=w; vC=aC; vA=aA; vG=aG; vP=p;                                   // x right, y away, z up
   gl_Position=vec4(w.x*uView.x+uView.z,w.z*uView.y+uView.w,w.y*.08,1.); }`;
 
 export const rot = (yaw, pitch, roll) => {   // turn about z, then y (pitch in the picture plane), then x

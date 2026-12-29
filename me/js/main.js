@@ -58,7 +58,7 @@ function drawLabels(map, p, now) {
 }
 
 // ---- frame loop ---------------------------------------------------------------
-let map, sea, air;
+let map, sea, air, drone;
 if (gl) {
   map = new ReliefMap(gl, TINY);
   const big = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1300 && innerWidth > 700;
@@ -88,8 +88,16 @@ function frame(now) {
     const deep = c.d + H * .46 / M; c.x = drift(deep); pose(t, dt, deep, q);
     sea.draw(W, H, M, dpr, t); sea.diver?.draw(sea, W, H, M, dpr, t);
   }
+  if (q > .1 && !drone) { drone = {}; import('./quad.js').then(m => m.Quad.create(gl)).then(d => { drone = d; }); }
+  if (drone?.body && q > .44) {                                  // the quad takes over once we're out of the water
+    const k = smooth(.46, .80, q), wide = W > 760, px = Math.min(W * (wide ? .15 : .21), H * .24), mx = clamp((mouse.x - W * .6) / W, -.6, .6), my = clamp((mouse.y - H * .4) / H, -.5, .5);
+    const lean = [.42 + my * .5 - (1 - k) * .3, mx * .7 + .05 * Math.sin(t * 1.3)], turn = lean3(lean, -2.3 + mx * .5);
+    drone.draw({ turn, at: [W * (wide ? .20 : .04) / 100, 0, (H * lerp(-.85, wide ? .10 : .16, k) + 7 * Math.sin(t * 1.6)) / 100], s: px / 100, view: [200 / W, 200 / H, 0, 0], dt });
+  }
   notes(c.d + H * .46 / M, q, alt, now);
 }
+// pitch and roll as seen by the camera, on top of a heading
+const lean3 = ([p, r], yaw) => { const cp = Math.cos(p), sp = Math.sin(p), cr = Math.cos(r), sr = Math.sin(r), cy = Math.cos(yaw), sy = Math.sin(yaw), m = [[cr, 0, sr], [sp * sr, cp, -sp * cr], [-cp * sr, sp, cp * cr]]; return m.flatMap(([a, b, c]) => [a * cy + b * sy, -a * sy + b * cy, c]); };
 const hide = () => { if (el.svg.style.visibility !== 'hidden') { el.svg.style.visibility = 'hidden'; [el.bkk, el.asc, el.dist, el.gulf].forEach(e => (e.style.opacity = 0)); } };
 
 // The dive computer, and what it says on the way up.
@@ -102,7 +110,7 @@ function notes(deep, q, alt, now) {
     comp.n.textContent = d.toFixed(1); comp.s.textContent = stopping ? `Stop ${Math.floor(comp.stop / 60)}:${String(Math.floor(comp.stop % 60)).padStart(2, '0')}` : q > 0 && d <= 3.4 ? (comp.stop > 0 ? 'Stop skipped' : 'Stop done') : `Red light left: ${red >= 10 ? red.toFixed(0) : red >= 1 ? red.toFixed(1) : red >= .1 ? red.toFixed(1) : 'none'}${red >= .1 ? '%' : ''}`;
   }
   comp.t = now;
-  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(.46, .52, q)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + ' m';
+  liftText.stop.style.opacity = smooth(.24, .30, q) * (1 - smooth(.46, .52, q)); liftText.sky.style.opacity = smooth(.70, .78, q); liftText.sky.querySelector('b').textContent = Math.round(Math.min(alt, 120)) + '\u00a0m';
 }
 
 // ---- the dive -----------------------------------------------------------------
@@ -123,3 +131,8 @@ function pose(t, dt, deep, q) {
 }
 measure(); addEventListener('resize', measure); document.fonts?.ready.then(measure); new ResizeObserver(measure).observe(document.body);
 requestAnimationFrame(frame);
+
+// ---- further down the page, loaded when it gets close ---------------------------
+const near = (sel, fn) => { const e = $(sel); if (!e) return; new IntersectionObserver((r, o) => { if (r[0].isIntersecting) { o.disconnect(); fn(e); } }, { rootMargin: '900px 0px' }).observe(e); };
+near('#guess', e => import('./guess.js').then(m => m.start(e)));
+near('#quad', e => import('./quad.js').then(m => m.hangar(e)));

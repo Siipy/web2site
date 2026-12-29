@@ -93,9 +93,16 @@
   <div class="guess" id="guess">
     <div class="wrap guess-top">
       <h3>Where was I?</h3>
-      <p>I like maps, and I'm decent at GeoGuessr. Your turn: click the map where you think I took the photo.</p>
+      <p>I'm good with maps, and at GeoGuessr. Your turn: put a pin where you think I took each photo. Five rounds, scored the same way.</p>
     </div>
-    <noscript><p class="wrap">This part needs JavaScript.</p></noscript>
+    <!-- To add a photo: copy one <li>, change the picture, the latitude and longitude, the description (don't give it away) and the caption shown after the guess. -->
+    <ol class="photos">
+      <li data-at="13.7510,100.5010"><picture><source srcset="img/photo-1.avif" type="image/avif"><img src="img/photo-1.webp" width="1600" height="900" loading="lazy" alt="A temple with orange and green roofs from the air, with a city of tower blocks behind it"></picture><p>Wat Suthat, Bangkok.</p></li>
+      <li data-at="54.4400,-3.0900"><picture><source srcset="img/photo-2.avif" type="image/avif"><img src="img/photo-2.webp" width="2000" height="1125" loading="lazy" alt="Craggy hills above a green valley with stone walls and fields"></picture><p>The Langdale Pikes, in the Lake District.</p></li>
+      <li data-at="58.1900,-5.3300"><picture><source srcset="img/photo-3.avif" type="image/avif"><img src="img/photo-3.webp" width="1600" height="900" loading="lazy" alt="A white sand beach and clear green water, with rocky hills and a few white houses"></picture><p>The north-west coast of Scotland.</p></li>
+      <li data-at="51.5777,-1.5668"><picture><source srcset="img/photo-4.avif" type="image/avif"><img src="img/photo-4.webp" width="1600" height="900" loading="lazy" alt="A long white figure cut into a grass hillside, seen from above"></picture><p>The Uffington White Horse, Oxfordshire.</p></li>
+      <li data-at="51.5755,-1.5687"><picture><source srcset="img/photo-5.avif" type="image/avif"><img src="img/photo-5.webp" width="1600" height="900" loading="lazy" alt="A round earthwork on a hilltop with yellow fields behind it"></picture><p>Uffington Castle. It's on the same hill as the last one, about 300&nbsp;m away.</p></li>
+    </ol>
   </div>
   <p class="wrap more">More on Instagram, <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>. If you want to hire me for a shoot, that's <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
 </section>
@@ -141,8 +148,8 @@
       <li><b>Electronics and Arduino.</b> Including an NFC safe.</li>
       <li><b>Linux.</b> A Raspberry Pi was my everyday computer for years.</li>
       <li><b>Games.</b> Written in Luau, with Rojo.</li>
-      <li><b>Aviation and defence tech.</b> Mostly reading about it.</li>
     </ul>
+    <p>Also into aviation, defence tech and maps.</p>
   </div>
 </section>
 
