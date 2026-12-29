@@ -150,7 +150,7 @@
         // Without permission to see the file, Supabase deletes nothing and gives no error.
         if (!error && data.length) return;
         console.warn('Could not remove old file', path, error);
-        if (!warnedAboutFiles) toast('Removed here, but the photo file is still online. Run supabase/update-delete-photos.sql (see ADMIN-SETUP.md)', true);
+        if (!warnedAboutFiles) toast('Removed here, but the photo file may still be online. Run supabase/update-delete-photos.sql (see ADMIN-SETUP.md)', true);
         warnedAboutFiles = true;
     }
 
