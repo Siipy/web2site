@@ -124,10 +124,10 @@
         }
     }
 
-    // Delivery photos for one client, kept in their own folder.
-    async function uploadDeliveryPhoto(file, code) {
+    // Delivery photos. The folder is part of the photo's address, so it's random rather than the client's code.
+    async function uploadDeliveryPhoto(file) {
         const slug = fileSlug(file.name);
-        const folder = `delivery/${code.toLowerCase().replace(/[^a-z0-9-]/g, '')}/`;
+        const folder = `delivery/${crypto.randomUUID()}/`;
         const full = await prepareImage(file);
         const src = await storeBlob(full, slug, folder);
         let thumb = null;
@@ -142,11 +142,16 @@
         return storeBlob(await prepareImage(file, THUMB_SIDE, THUMB_QUALITY), `${fileSlug(file.name)}-cover`);
     }
 
+    let warnedAboutFiles = false;
     async function removeUploaded(url) {
         if (!url || !url.startsWith(storagePrefix())) return;
         const path = decodeURIComponent(url.slice(storagePrefix().length));
-        const { error } = await sb.storage.from(BUCKET).remove([path]);
-        if (error) console.warn('Could not remove old file', error);
+        const { data, error } = await sb.storage.from(BUCKET).remove([path]);
+        // Without permission to see the file, Supabase deletes nothing and gives no error.
+        if (!error && data.length) return;
+        console.warn('Could not remove old file', path, error);
+        if (!warnedAboutFiles) toast('Removed here, but the photo file may still be online. Run supabase/update-delete-photos.sql (see ADMIN-SETUP.md)', true);
+        warnedAboutFiles = true;
     }
 
     // ---------- Drawer ----------
@@ -891,6 +896,7 @@
                 check(await sb.from('projects').delete().eq('id', project.id));
                 closeDrawer();
                 toast(`Deleted ${project.title}`);
+                await Promise.all(originalDelivery.flatMap(d => [d.src, d.thumb]).map(removeUploaded));
                 await loadAll();
             } catch (err) {
                 fail(err, 'Could not delete');

@@ -143,7 +143,7 @@ type Planned = {
 type Result = { kind: string; project: string; code: string; ref: string; to: string | null; subject: string; status: string; detail?: string };
 
 // ---------------- 1. invoice reminders ----------------
-function planInvoices(projects: Project[], s: Settings): Planned[] {
+function planInvoices(projects: Project[], s: Settings, reminded: Set<string>): Planned[] {
   const out: Planned[] = [];
   for (const p of projects) {
     if (p.paid || !p.payment_url || !p.payment_requested_at || !p.auto_emails) continue;
@@ -157,7 +157,8 @@ function planInvoices(projects: Project[], s: Settings): Planned[] {
       7: { subject: `Quick follow-up on payment: ${p.title}`, intro: `I'm following up on the payment${amount} for <strong>${esc(p.title)}</strong>, which I don't think has come through yet.` },
       14: { subject: `Final reminder: payment for ${p.title}`, intro: `This is my last automatic reminder about the payment${amount} for <strong>${esc(p.title)}</strong>.` },
     };
-    const l = lines[stage];
+    // Someone who hasn't had a reminder yet (say these were only just switched on) gets the friendly one first.
+    const l = lines[reminded.has(p.id) ? stage : INVOICE_STAGES[0]];
     out.push({
       kind: 'invoice_reminder', project: p, ref: `${stage}d:${p.payment_requested_at.slice(0, 10)}`,
       to: p.clients?.email ?? null, subject: l.subject, replyTo: s.alert_email,
@@ -301,16 +302,19 @@ async function run(opts: { dryRun: boolean; only?: string[] }): Promise<{ result
   const projects: Project[] = await db(
     'projects?select=id,code,title,paid,payment_url,payment_amount,payment_requested_at,paid_at,delivered_at,job_date,job_location,auto_emails,clients(name,email)',
   );
-  const planned: Planned[] = [];
-  if (want('invoice_reminder', s.invoice_reminders_on)) planned.push(...planInvoices(projects, s));
-  if (want('review_request', s.review_requests_on)) planned.push(...planReviews(projects, s));
-  if (want('weather_alert', s.weather_alerts_on)) planned.push(...await planWeather(projects, s));
 
   // What has already gone out, so nothing is sent twice.
   const logged: { kind: string; project_id: string; ref: string; status: string; detail: string | null }[] =
     await db('automation_log?status=in.(sent,skipped)&project_id=not.is.null&select=kind,project_id,ref,status,detail');
-  const done = new Set(logged.filter((r) => r.status === 'sent').map((r) => `${r.kind}|${r.project_id}|${r.ref}`));
+  const sent = logged.filter((r) => r.status === 'sent');
+  const done = new Set(sent.map((r) => `${r.kind}|${r.project_id}|${r.ref}`));
   const noted = new Set(logged.filter((r) => r.status === 'skipped').map((r) => `${r.kind}|${r.project_id}|${r.ref}|${r.detail}`));
+  const reminded = new Set(sent.filter((r) => r.kind === 'invoice_reminder').map((r) => r.project_id));
+
+  const planned: Planned[] = [];
+  if (want('invoice_reminder', s.invoice_reminders_on)) planned.push(...planInvoices(projects, s, reminded));
+  if (want('review_request', s.review_requests_on)) planned.push(...planReviews(projects, s));
+  if (want('weather_alert', s.weather_alerts_on)) planned.push(...await planWeather(projects, s));
 
   const results: Result[] = [];
   for (const item of planned) {

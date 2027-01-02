@@ -62,7 +62,7 @@ create table if not exists public.projects (
 -- Let the website talk to these tables (the rules below still decide what each person may do).
 grant select on public.gallery_items to anon;
 grant select, insert, update, delete on public.gallery_items, public.clients, public.projects to authenticated;
-grant select on public.admins to authenticated;
+grant select on public.admins to authenticated, service_role;
 
 -- ---------- Security rules ----------
 alter table public.admins        enable row level security;
@@ -117,6 +117,10 @@ insert into storage.buckets (id, name, public)
 values ('gallery', 'gallery', true)
 on conflict (id) do nothing;
 
+-- Supabase only deletes a file for someone who is also allowed to see it.
+drop policy if exists "admin sees gallery files" on storage.objects;
+create policy "admin sees gallery files" on storage.objects
+  for select using (bucket_id = 'gallery' and public.is_admin());
 drop policy if exists "admin uploads gallery files" on storage.objects;
 create policy "admin uploads gallery files" on storage.objects
   for insert with check (bucket_id = 'gallery' and public.is_admin());
