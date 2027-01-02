@@ -95,6 +95,8 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 5 (payment links, delivery galleries, and portfolio contact-form enquiries):** paste [`supabase/update-5-portal-payments-enquiries.sql`](supabase/update-5-portal-payments-enquiries.sql) into the SQL Editor and click **Run** (run update 3 first if you haven't). Projects then get **Payment** and **Delivery gallery** sections, and messages from the dylanalcoy.com contact form show on the **Enquiries** tab, tagged by site.
 - **Update 6 (automatic emails):** see **Automatic emails** below.
 - **Update 7 (AI reply drafts with quotes):** see **AI reply drafts** below.
+- **Shoot booking and calendar:** see **Shoot booking and calendar** below.
+- **Weather alerts from services that are free for business use:** redeploy `admin-automations`. Supabase > **Edge Functions** > `admin-automations` > **Code**, paste the new [`supabase/functions/admin-automations/index.ts`](supabase/functions/admin-automations/index.ts), **Deploy**, then turn **Verify JWT** off again. The old forecasts came from Open-Meteo, whose free service is for non-commercial use only.
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
 - **Delete photos properly:** paste [`supabase/update-delete-photos.sql`](supabase/update-delete-photos.sql) into the SQL Editor and click **Run**. Without it, a photo you remove in the dashboard disappears from the page, but its file stays online. The result lists any files left over from before. Delete those under **Storage > gallery**. The same file fixes "permission denied for table admins" if you see it under **Automations**. New setups already include both.
@@ -109,7 +111,7 @@ The **Automations** tab in the dashboard runs three things by itself every morni
 
 - **Unpaid invoice reminders.** When a project has a payment link and isn't ticked **Paid**, the client gets their link again 3, 7 and 14 days after you added it. Changing the link starts the count again.
 - **Review requests.** A few days after a project is finished (every step done) and paid, the client gets your Google review link, once. Update 10 sets the link to your Google review page (https://g.page/r/CZLmRzFSNue3ECE/review). You can change it in the Automations tab.
-- **Weather and airspace alerts (to you).** 48 hours before a shoot, you get the wind, gusts and chance of rain for that postcode, plus the coordinates and links for your airspace check. Fill in **Shoot date** and **Postcode or place** on the project.
+- **Weather and airspace alerts (to you).** 48 hours before a shoot, you get the wind, gusts and chance of rain there, plus the coordinates and links for your airspace check. The subject line warns you if anything is over your limits, or if thunder, fog or snow is likely. Fill in **Shoot date** and **Postcode or place** on the project. For somewhere without a postcode, paste its coordinates from Google Maps.
 
 Each project also has an **Automatic emails to this client** tick box, if you ever want to leave a client out.
 
@@ -139,7 +141,41 @@ The enquiry replies use this too, so you only do it once.
 - Clients' replies to reminders and review requests go to the **Send alerts to** address in the Automations tab.
 - Nothing is ever sent twice: the **Sent** list shows every email, and anyone who couldn't be emailed (for example a client with no email address).
 - When you first run the SQL, unpaid projects start their 3/7/14-day count from that day, so no client gets a "final reminder" straight away. Review requests are never sent for projects finished more than 60 days ago.
-- Weather comes from Open-Meteo and postcodes from postcodes.io. Both are free and need no account. There's no free airspace API, so the airspace check stays a one-tap manual step from the alert email.
+- Wind and rain come from MET Norway, the same forecast clients see in their portal. It has no gusts or chance of rain for the UK, so those come from the German weather service (DWD), which covers weather stations across the UK. Places come from postcodes.io. All of them are free for business use and need no account. There's no free airspace API, so the airspace check stays a one-tap manual step from the alert email.
+- The chance of rain is usually for six hours at a time, so it reads higher than an hourly figure would. If you get too many rain warnings, raise the rain limit in the Automations tab.
+- If the gusts can't be fetched, the alert still comes and asks you to check them on the Met Office page it links to.
+
+---
+
+## Shoot booking and calendar
+
+The **Calendar** tab shows your shoots and which days are free. Clients see the free days at **ascotphotography.uk/book** and can ask for one. Asking never books anything: every request waits for you to confirm it.
+
+### Set it up (about 5 minutes, once)
+
+1. Run updates 3, 5 and 6 first if you haven't.
+2. Supabase > **SQL Editor** > **New query**. Paste all of [`supabase/update-shoot-booking.sql`](supabase/update-shoot-booking.sql) and click **Run**. You should see a row that starts with "Done". Nothing needs redeploying.
+3. Open the dashboard's **Calendar** tab. Under **Your usual week**, tick the days you normally work, and mark any days you're away as **Not free**. Bank holidays up to the end of 2029 are already marked.
+4. Switch on **Let clients ask for dates online**. Until then, the page tells people to send an enquiry instead.
+
+### Using it
+
+- **When someone asks for a date,** it shows at the top of the Calendar tab, and also in **Enquiries** with an AI quote draft like any other enquiry. You get an email through Formspree too.
+- **Quote first, then confirm.** Send the quote from the enquiry. Once the client accepts, press **Confirm…** in the Calendar tab. That adds the client and the project, and emails them the date with their portal link. You can change the email before it goes.
+- **Hold the day** stops anyone else asking for it while you wait to hear back. Without a hold, other people can still ask for the same day.
+- **Can't do it…** emails the client the closest free days instead.
+- **Other enquiries** (chat, email or the contact form) can be booked in the same way: open the enquiry and press **Book a shoot…**
+- **Moving or cancelling a shoot:** press **Open** on the day, then change or clear **Shoot date**. The old day becomes free again. The client isn't emailed about this, so tell them yourself.
+- **One shoot a day:** a day with a shoot on it is never offered to clients. You can still add a second one yourself.
+
+### What the client sees
+
+- On the **Request a date** page: only which days are free. Never why a day isn't, your notes, or anyone's name.
+- In the **client portal**: the date, time and rough area (the town or first half of the postcode, never the full address). From 8 days before, it shows the forecast too, from MET Norway. It uses your wind limit from the Automations tab.
+
+### Limits
+
+At most 15 date requests an hour across everyone, and 3 waiting requests per email address, so nobody can flood your calendar.
 
 ---
 
