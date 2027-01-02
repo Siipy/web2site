@@ -48,7 +48,7 @@ const ASCOT_HOLDING_TEXT = "Hi {name},\n\nThanks for getting in touch with ascot
 
 const BUSINESS = `ascotvisuals is a small drone photography and film studio based a few minutes from Ascot racecourse, Berkshire, UK. Set up in 2024.
 Services: Property (stills and short video showing a home or development in context; ready for Rightmove, brochures and social). Film (aerial footage for adverts, events and promos in 4K; raw clips or a finished cut). Survey and mapping (orthomosaics, progress photos and volume measurements for construction, farms and land development; repeat flights from the same points). Events (corporate, race days, weddings). Also some ground-level stills (street, product, local businesses).
-Most jobs are in Berkshire, Surrey, Oxfordshire and the South East, but we travel. CAA-certified pilots with public liability insurance; we handle airspace checks, permissions and risk assessments. Output is 4K video and high-resolution stills. Hours Monday to Friday 9 to 6, weekends by arrangement.
+Most jobs are in Berkshire, Surrey, Oxfordshire and the South East, but we travel. CAA-certified pilots, insured (public liability) for every flight; we handle airspace checks, permissions and risk assessments. Output is 4K video and high-resolution stills. Hours Monday to Friday 9 to 6, weekends by arrangement.
 Enquiries from the dylanalcoy.com contact form are for Dylan's personal photography portfolio: treat them the same way, but write as Dylan rather than as ascotvisuals.`;
 
 // ---------- small helpers ----------
