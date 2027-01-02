@@ -102,12 +102,23 @@ Photos are automatically resized to 2560px on the longest side before uploading,
 - **Update 6 (automatic emails):** see **Automatic emails** below.
 - **Update 7 (AI reply drafts with quotes):** see **AI reply drafts** below.
 - **Shoot booking and calendar:** see **Shoot booking and calendar** below.
-- **Weather alerts from services that are free for business use:** redeploy `admin-automations`. Supabase > **Edge Functions** > `admin-automations` > **Code**, paste the new [`supabase/functions/admin-automations/index.ts`](supabase/functions/admin-automations/index.ts), **Deploy**, then turn **Verify JWT** off again. The old forecasts came from Open-Meteo, whose free service is for non-commercial use only.
+- **Weather alerts from services that are free for business use:** [redeploy the functions](#redeploying-the-functions). The old forecasts came from Open-Meteo, whose free service is for non-commercial use only.
 - **Update 9 (emails to hello@ascotphotography.uk become enquiries):** see **Emails to hello@** below.
 - **Update 8 (print shop):** paste [`supabase/update-8-print-shop.sql`](supabase/update-8-print-shop.sql) into the SQL Editor and click **Run**. Then use **Prints** at the top of the dashboard. The full guide, including the print lab, Stripe links and what to do when an order comes in, is in [PRINT-SHOP-SETUP.md](PRINT-SHOP-SETUP.md).
-- **Delete photos properly:** paste [`supabase/update-delete-photos.sql`](supabase/update-delete-photos.sql) into the SQL Editor and click **Run**. Without it, a photo you remove in the dashboard disappears from the page, but its file stays online. The result lists any files left over from before. Delete those under **Storage > gallery**. The same file fixes "permission denied for table admins" if you see it under **Automations**. New setups already include both.
+- **Delete photos properly:** paste [`supabase/update-delete-photos.sql`](supabase/update-delete-photos.sql) into the SQL Editor and click **Run**. Without it, a photo you remove in the dashboard disappears from the page, but its file stays online. The result lists any files left over from before that no photo or project links to any more. Delete those under **Storage > gallery**. The same file fixes "permission denied for table admins" if you see it under **Automations**. New setups already include both.
 - **Update 10 (review link):** paste [`supabase/update-10-review-link.sql`](supabase/update-10-review-link.sql) into the SQL Editor and click **Run**. It points the review-request email's **Leave a review** button at your Google review page.
 - **Update 11 (longer Client Portal codes):** paste [`supabase/update-11-portal-codes.sql`](supabase/update-11-portal-codes.sql) into the SQL Editor and click **Run**. Clients can then type their code with or without the dashes. New projects get longer codes by themselves. For a project marked **Short code**, press **Edit**, then **New code**, save, and send the client their new link with **Copy client link**. The old code stops working.
+
+---
+
+## Redeploying the functions
+
+Do this whenever `enquiry-reply` or `admin-automations` changes. There's nothing to paste.
+
+1. On GitHub, open [**Deploy dashboard functions**](https://github.com/Siipy/aap/actions/workflows/deploy-dashboard.yml). It's in the `aap` repo because that one already has the key it needs.
+2. Click **Run workflow**, then the green **Run workflow** button. It deploys both functions from this repo and keeps **Verify JWT** off.
+
+If it goes red, the key has probably expired. Step 4 of `CHAT-SETUP.md` in the `aap` repo makes a new one.
 
 ---
 
@@ -138,7 +149,7 @@ The enquiry replies use this too, so you only do it once.
    - `EMAIL_FROM` = `Dylan Alcoy <hello@dylanalcoy.com>` (any address at your verified domain)
    Skip any that already exist from the enquiry replies setup.
 3. **Deploy the function.** **Edge Functions > Deploy a new function > Via Editor**. Name it exactly `admin-automations`. Delete the sample code, paste all of [`supabase/functions/admin-automations/index.ts`](supabase/functions/admin-automations/index.ts), click **Deploy**.
-4. **Turn off Verify JWT.** Open the function's **Details** (or settings), switch off **Verify JWT** (it may be called **Enforce JWT verification**), and save. ⚠️ Every time you redeploy from the editor it switches back on, so check this after each redeploy. (The function checks who is calling by itself.)
+4. **Turn off Verify JWT.** Open the function's **Details** (or settings), switch off **Verify JWT** (it may be called **Enforce JWT verification**), and save. ⚠️ Every time you redeploy from the editor it switches back on, so [redeploy with the button](#redeploying-the-functions) instead. (The function checks who is calling by itself.)
 5. **Test it.** Open the dashboard's **Automations** tab and click **Send me a test email**. Then click **Preview** to see what would go out today, without sending anything.
 6. **Switch on** the ones you want.
 
@@ -201,7 +212,7 @@ Your prices live only in the database, behind your login. They are never shown o
 3. Delete the sample code, paste all of [`supabase/functions/enquiry-reply/index.ts`](supabase/functions/enquiry-reply/index.ts) and click **Deploy function**.
 4. Open the function's **Details** (or **Settings**), turn **off** "Verify JWT", and **Save**.
 
-Every time you redeploy from the editor, "Verify JWT" turns itself back on. Turn it off again after each redeploy, or new enquiries won't get drafts.
+Every time you redeploy from the editor, "Verify JWT" turns itself back on, and new enquiries stop getting drafts. [Redeploy with the button](#redeploying-the-functions) instead.
 
 The OpenAI key you added for the website chat is shared, so drafts work from here. Steps 3 and 4 are only for sending emails.
 
@@ -234,7 +245,7 @@ Clients who reply reach **dylan@alcoy.co.uk**. You can change that under **Price
 Emails to **hello@ascotphotography.uk** can land in the Enquiries tab (tagged **email**), get a short AI first reply, and be forwarded to you. The function lives in the ascotvisuals repo (`Siipy/aap`), which deploys it from GitHub.
 
 1. **Database.** Supabase > **SQL Editor** > **New query**. Paste all of [`supabase/update-9-inbound-email.sql`](supabase/update-9-inbound-email.sql) and click **Run**.
-2. **Redeploy `enquiry-reply`.** Supabase > **Edge Functions** > `enquiry-reply` > **Code**, paste the new [`supabase/functions/enquiry-reply/index.ts`](supabase/functions/enquiry-reply/index.ts), **Deploy**, then turn **Verify JWT** off again. This makes the confirmation email branded for ascotvisuals and stops a second "thanks" email going to people who emailed hello@ (they get the AI reply instead).
+2. **[Redeploy the functions](#redeploying-the-functions).** This makes the confirmation email branded for ascotvisuals and stops a second "thanks" email going to people who emailed hello@ (they get the AI reply instead).
 3. Then follow **INBOX-SETUP.md** in the `aap` repo (Resend inbound address, webhook, Fasthosts forward).
 
 The confirmation that chat and form enquiries get is the same holding email as before ("Prices & auto-replies" > "Edit the holding email"). For ascotvisuals enquiries it comes with the logo; dylanalcoy.com enquiries keep the plain version. Neither repeats what was typed in the form, because the address given there may not be the sender's own.

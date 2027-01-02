@@ -15,13 +15,13 @@ create policy "admin sees gallery files" on storage.objects
 -- projects need that allowed in so many words, or the buttons say "permission denied for table admins".
 grant select on public.admins to service_role;
 
--- Lists the files left behind: ones that no gallery item or project uses any more.
+-- Lists the files left behind: ones the dashboard uploaded that no photo or project links to any more,
+-- not even in a step, payment or "Download all" link.
 -- Delete them in Storage > gallery. An empty list means there's nothing to do.
 select o.name as leftover_file, o.created_at
 from storage.objects o
 where o.bucket_id = 'gallery'
-  and not exists (select 1 from public.gallery_items g
-                  where strpos(g.src, o.name) > 0 or strpos(g.thumbnail, o.name) > 0)
-  and not exists (select 1 from public.projects p
-                  where strpos(p.delivery::text, o.name) > 0)
+  and o.name ~ '(^|/)[0-9]{13}-[a-z0-9]+-[a-z0-9-]+\.[a-z0-9]+$'
+  and not exists (select 1 from public.gallery_items g where strpos(to_jsonb(g)::text, o.name) > 0)
+  and not exists (select 1 from public.projects p where strpos(to_jsonb(p)::text, o.name) > 0)
 order by o.name;
