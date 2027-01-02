@@ -1,316 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dylan Alcoy</title>
-<meta name="description" content="Dylan Alcoy. Ascot, by way of Bangkok.">
-<!-- Hidden from search until the placeholders are filled in. Delete this line then. -->
+<!-- Hidden from search engines while placeholders are still in the page.
+     When you've replaced [AGE_AND_SCHOOL_LINE] and [SCHOOL_PAPER_PLACEHOLDER], delete the next line. -->
 <meta name="robots" content="noindex">
+<meta name="description" content="Dylan Alcoy grew up in Bangkok and lives in Ascot. Diving, camera work, music, drones and electronics.">
+<meta name="theme-color" content="#0A3966">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dylan Alcoy">
+<meta property="og:description" content="Grew up in Bangkok, lives in Ascot. Diving, camera work, music, drones and electronics.">
+<meta property="og:url" content="https://dylanalcoy.com/me/">
+<meta property="og:image" content="https://dylanalcoy.com/me/img/card.jpg">
+<meta property="og:image:alt" content="A relief map with a line from Ascot to Bangkok, and the name Dylan Alcoy">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/da.ico">
+<link rel="preload" href="/me/fonts/head.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/me/me.css">
 <script src="/analytics.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
-<style>
-:root {
-    --bg: #111310;
-    --fg: #F2EEE6;
-    --dim: #9a968d;
-    --line: rgba(242, 238, 230, .1);
-    --font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --mono: 'Geist Mono', ui-monospace, monospace;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 var(--font); -webkit-font-smoothing: antialiased; transition: background-color .6s linear; }
-a { color: var(--fg); text-decoration-color: rgba(242,238,230,.35); text-underline-offset: 3px; }
-a:hover { text-decoration-color: var(--fg); }
-p { margin: 0 0 1em; }
-.mono { font-family: var(--mono); font-size: 12px; letter-spacing: .02em; }
-.dim { color: var(--dim); }
-.ph { color: #d9a441; }
-
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; display: grid; grid-template-columns: 220px 1fr; gap: 72px; }
-
-/* ---------- sidebar ---------- */
-aside { position: sticky; top: 0; align-self: start; height: 100vh; padding: 56px 0 36px; display: flex; flex-direction: column; }
-.name { font-weight: 600; margin: 0 0 2px; }
-.sub, .where { color: var(--dim); margin: 0 0 2px; font-size: 15px; }
-nav { margin-top: 36px; display: flex; flex-direction: column; gap: 4px; }
-nav a { text-decoration: none; color: var(--dim); font-size: 15px; display: flex; align-items: center; gap: 10px; }
-nav a::before { content: ""; width: 0; height: 1px; background: var(--fg); transition: width .3s; }
-nav a:hover, nav a.on { color: var(--fg); }
-nav a.on::before { width: 14px; }
-.side-foot { margin-top: auto; }
-.clocks { line-height: 1.8; color: var(--dim); }
-.clocks b { color: var(--fg); font-weight: 400; display: inline-block; width: 46px; }
-.gauge { margin-top: 18px; color: var(--dim); opacity: 0; transition: opacity .5s; }
-.gauge.show { opacity: 1; }
-.gauge b { color: #7fd1e0; font-weight: 400; font-size: 22px; display: block; line-height: 1.2; }
-
-/* ---------- main ---------- */
-main { padding: 56px 0 140px; min-width: 0; }
-.col { max-width: 640px; }
-section { padding-top: 110px; scroll-margin-top: 30px; }
-.label { display: flex; align-items: baseline; gap: 14px; margin: 0 0 26px; }
-.label h2 { margin: 0; font-size: 34px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
-.label span { color: var(--dim); font-family: var(--mono); font-size: 12px; }
-
-/* intro */
-.hello { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.25; letter-spacing: -.02em; font-weight: 400; margin: 0 0 22px; max-width: 760px; }
-.hello .dim { color: var(--dim); }
-.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; }
-.facts li { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 14px; color: #d8d4cb; }
-
-/* route line Bangkok -> Ascot */
-.route { margin-top: 44px; max-width: 760px; }
-.route svg { width: 100%; height: auto; overflow: visible; }
-.route .path { fill: none; stroke: rgba(242,238,230,.55); stroke-width: 1.2; stroke-dasharray: 3 5; }
-.route .trace { fill: none; stroke: var(--fg); stroke-width: 1.4; stroke-dasharray: 1000; stroke-dashoffset: 1000; transition: stroke-dashoffset 2.4s cubic-bezier(.5,0,.2,1); }
-.route.in .trace { stroke-dashoffset: 0; }
-.route text { fill: var(--dim); font: 12px var(--mono); }
-.route .city { fill: var(--fg); }
-
-/* photo slots: swap the div for an <img> when you have the photo */
-.slot { position: relative; background: #191b17; border-radius: 6px; overflow: hidden; display: flex; align-items: flex-end; padding: 14px; color: var(--dim); font: 12px var(--mono); }
-.slot::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.035), transparent 60%); }
-.slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.slot.hero { aspect-ratio: 21 / 9; }
-.grid3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-top: 10px; }
-.grid3 .slot { aspect-ratio: 4 / 5; }
-.grid3 .slot:first-child { aspect-ratio: auto; grid-row: span 1; }
-
-/* rows */
-.rows { margin-top: 30px; }
-.row { display: grid; grid-template-columns: 170px 1fr; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); }
-.row:last-child { border-bottom: 1px solid var(--line); }
-.row h3 { margin: 0; font-size: 17px; font-weight: 500; }
-.row p:last-child { margin-bottom: 0; }
-.row .meta { color: var(--dim); font-size: 15px; }
-
-/* diving: the page gets deeper as you scroll through it */
-#diving .stat { display: flex; gap: 40px; margin: 34px 0 6px; flex-wrap: wrap; }
-#diving .stat div { min-width: 120px; }
-#diving .stat b { display: block; font-size: 44px; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
-#diving .stat span { color: var(--dim); font-size: 14px; }
-
-/* camera strip */
-.strip { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 220px 220px; gap: 10px; }
-.strip .slot:first-child { grid-row: span 2; }
-
-/* recent projects: compact cards */
-.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.card { display: block; text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 18px; transition: border-color .3s, transform .3s; }
-.card:hover { border-color: rgba(242,238,230,.4); transform: translateY(-2px); }
-.card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 500; display: flex; justify-content: space-between; }
-.card p { margin: 0; color: #cfcbc2; font-size: 15px; line-height: 1.55; }
-.card .url { display: block; margin-top: 14px; color: var(--dim); }
-
-/* other: one line */
-.others { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
-.others li { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 15px; }
-.others li span { color: var(--dim); }
-
-/* contact */
-.contact-big { font-size: clamp(28px, 3.2vw, 40px); letter-spacing: -.02em; line-height: 1.3; }
-.contact-big a { display: block; width: fit-content; }
-.biz { margin-top: 30px; color: var(--dim); }
-
-footer { color: var(--dim); font-size: 14px; padding-top: 90px; }
-
-/* gentle fade in, once */
-.fade { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s ease; }
-.fade.in { opacity: 1; transform: none; }
-
-@media (max-width: 900px) {
-    .wrap { grid-template-columns: 1fr; gap: 0; }
-    aside { position: static; height: auto; padding-bottom: 0; }
-    nav { flex-direction: row; flex-wrap: wrap; gap: 2px 14px; }
-    nav a::before { display: none; }
-    .side-foot { margin-top: 22px; }
-    .gauge { display: none; }
-    .row { grid-template-columns: 1fr; gap: 4px; }
-    .cards { grid-template-columns: 1fr; }
-    .strip { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 160px; }
-    .strip .slot:first-child { grid-column: span 2; grid-row: auto; }
-    .strip .slot:last-child { display: none; }
-    section { padding-top: 80px; }
-}
-</style>
+<script type="module" src="/me/js/main.js"></script>
+<link rel="modulepreload" href="/me/js/gl.js">
+<link rel="modulepreload" href="/me/js/map.js">
+<link rel="modulepreload" href="/me/js/dive.js">
+<link rel="modulepreload" href="/me/js/mesh.js">
+<link rel="modulepreload" href="/me/js/diver.js">
+<link rel="modulepreload" href="/me/js/fish.js">
+<noscript><link rel="stylesheet" href="/me/plain.css"><style>.staff,.staff+p,.menu button,.guess-top p{display:none}.orbit{height:auto!important}.orbit .hold{height:auto!important}.film{height:60vh}</style></noscript>
 </head>
 <body>
-<div class="wrap">
 
-<aside>
-    <p class="name"><a href="/" style="text-decoration:none">Dylan Alcoy</a></p>
-    <p class="sub">[AGE_AND_SCHOOL_LINE]</p>
-    <p class="where">Ascot, by way of Bangkok</p>
-    <nav>
-        <a href="#about">About</a>
-        <a href="#diving">Diving</a>
-        <a href="#camera">Camera</a>
-        <a href="#done">Things I've done</a>
-        <a href="#music">Music</a>
-        <a href="#building">Building things</a>
-        <a href="#recent">Recent projects</a>
-        <a href="#contact">Contact</a>
-    </nav>
-    <div class="side-foot">
-        <div class="clocks mono"><div><b id="t-ascot">--:--</b>Ascot</div><div><b id="t-bkk">--:--</b>Bangkok</div></div>
-        <div class="gauge mono" id="gauge"><b id="depth">0 m</b>depth</div>
-    </div>
-</aside>
+<nav class="menu" aria-label="Sections">
+  <a class="site" href="/">dylanalcoy.com</a>
+  <button type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <ul id="menu">
+    <li><a href="#diving">Diving</a></li>
+    <li><a href="#camera">Camera</a></li>
+    <li><a href="#bangkok">Bangkok</a></li>
+    <li><a href="#music">Music</a></li>
+    <li><a href="#building">Building</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
 
 <main>
 
-<!-- ABOUT -->
-<section id="about" style="padding-top:0">
-    <p class="hello fade">I'm Dylan. I grew up in Bangkok and moved to Ascot in September 2024. <span class="dim">I dive, take photos and film, fly drones, play saxophone and build things.</span></p>
-    <ul class="facts fade">
-        <li>English</li><li>Thai</li><li>French</li><li>Spanish, conversational</li><li>German, a bit</li>
-    </ul>
-    <div class="route fade" id="route" aria-hidden="true">
-        <svg viewBox="0 0 760 120">
-            <path class="path" d="M 700 92 C 560 10, 260 0, 60 40"/>
-            <path class="trace" d="M 700 92 C 560 10, 260 0, 60 40"/>
-            <circle class="city" cx="700" cy="92" r="4"/><circle class="city" cx="60" cy="40" r="4"/>
-            <text x="700" y="114" text-anchor="middle">Bangkok · 13.8° N</text>
-            <text x="60" y="66" text-anchor="middle">Ascot · 51.4° N</text>
-            <text x="380" y="58" text-anchor="middle">9,500 km · September 2024</text>
-        </svg>
-    </div>
+<div class="scene">
+<div class="rail" aria-hidden="true"><canvas id="scene"></canvas></div>
+
+<header class="hero" id="top">
+  <svg class="route" aria-hidden="true"><path class="route-bg"/><path class="route-line"/><path class="route-done"/><circle class="dot a" r="7"/><circle class="dot b" r="7"/>
+    <g class="plane"><path d="M17 0c0-1.300-1.900-2.100-4-2.100H4.500L-3.800-14h-3.400l3.400 11.900H-9.500L-13-6.600h-2.600L-13.700 0l-1.900 6.600h2.600l3.500-4.500h5.700L-7.200 14h3.400L4.500 2.100H13c2.100 0 4-.8 4-2.100z"/></g></svg>
+  <p class="place bkk"><b>Bangkok</b><span>Grew up here</span></p>
+  <p class="place asc"><b>Ascot</b><span>Live here now, since September 2024</span></p>
+  <p class="place dist"><span>9,571 km</span></p>
+  <p class="place gulf"><b>Gulf of Thailand</b></p>
+  <div class="intro">
+    <h1>Dylan Alcoy</h1>
+    <p class="fill">[AGE_AND_SCHOOL_LINE]</p>
+    <p class="lead">I dive, take photos, fly drones, play saxophone and build things.</p>
+    <p>English, Thai and French. Conversational Spanish. A bit of German.</p>
+    <p class="now" hidden>It's <time class="t-bkk"></time> in Bangkok and <time class="t-asc"></time> in Ascot. The map is lit to match.</p>
+  </div>
+</header>
+
+<section class="dive" id="diving">
+  <div class="rope" aria-hidden="true"><svg class="buoy" viewBox="0 0 60 70"><path d="M8 40a22 22 0 0 1 44 0z" fill="#f0642a"/><path d="M8 40a22 19 0 0 0 44 0z" fill="#fbf3f1"/><path d="M8 37h44v6H8z" fill="#0b1e3a"/><path d="M27 57h6v13h-6z" fill="#0b1e3a"/><path d="M30 18V4m0 0 15 5-15 5" fill="#e4442e" stroke="#0b1e3a" stroke-width="2.5"/></svg><i style="--d:5">5&nbsp;m</i><i style="--d:10">10&nbsp;m</i><i style="--d:15">15&nbsp;m</i><i style="--d:20">20&nbsp;m</i><i style="--d:25">25&nbsp;m</i><i style="--d:30">30&nbsp;m</i></div>
+
+  <div class="wrist" aria-hidden="true"><p class="computer"><b>0.0</b><em>m</em><span></span></p></div>
+
+  <div class="at" style="--d:2.1">
+    <h2>Diving</h2>
+    <p>Keep scrolling. It goes down to 30&nbsp;m, same as my certificate.</p>
+  </div>
+  <div class="at" style="--d:7.2;--dn:6.4">
+    <p class="big">Red goes first.</p>
+    <p>Water absorbs it. At 5&nbsp;m there's less than a fifth of it left, and at 10&nbsp;m about 3%. <span class="live">The diver's fins are red. Keep an eye on them.</span></p>
+  </div>
+  <div class="at" style="--d:14;--dn:11.2">
+    <p class="big">Blood looks green down here.</p>
+    <p>A torch brings the colour back. <span class="mouse">Move the cursor over the reef.</span><span class="touch">Drag a finger over the reef.</span></p>
+  </div>
+  <div class="at structures" style="--d:18.6;--dn:15">
+    <p class="big">Below 20 m, some of the reef is ours.</p>
+    <p>We designed reef structures for a coral restoration project and put them on the seabed past 20&nbsp;m, with Thai Ocean Academy, ATMEC and DEEP.</p>
+    <p class="small">DEEP is Thai Ocean Academy's marine education programme, put together with scientists from ATMEC, the Aow Thai Marine Ecology Center. <span class="live">The reef on this page is a drawing.</span></p>
+  </div>
+  <div class="at bottom" style="--d:28;--dn:27.6">
+    <p class="big">30 m. That's my limit.</p>
+    <p>I'm certified to 30&nbsp;metres (RAID Explorer&nbsp;30), so this is where I stop. <span class="live">The fins are still red, by the way. Point the torch at them.</span></p>
+  </div>
 </section>
 
-<!-- DIVING -->
-<section id="diving">
-    <div class="label"><h2>Diving</h2><span>Explorer 30</span></div>
-    <div class="slot hero fade">photo: you underwater, or a reef structure going down</div>
-    <div class="col">
-        <div class="stat fade">
-            <div><b>20 m+</b><span>where we placed the reef structures</span></div>
-            <div><b>3</b><span>partner organisations</span></div>
-        </div>
-        <div class="rows">
-            <div class="row fade"><h3>Reef restoration</h3><div><p>Worked on a coral reef restoration project with Thai Ocean Academy, ATMEC and DEEP. We designed reef structures and placed them below 20 m.</p></div></div>
-            <div class="row fade"><h3>Certification</h3><div><p>Explorer 30 deep diver. <span class="ph mono">[check exact certificate name and agency]</span></p></div></div>
-        </div>
-    </div>
-    <div class="grid3 fade" style="margin-top:22px">
-        <div class="slot">photo: on the boat</div><div class="slot">photo: the structure</div><div class="slot">photo: coral</div>
-    </div>
+<section class="lift" aria-label="Back to the surface">
+  <div class="hold">
+    <p class="stop">You'd normally wait three minutes at 5&nbsp;m on the way up. You can skip it.</p>
+    <p class="sky"><b>120&nbsp;m</b> That's as high as a drone is allowed to go in the UK.</p>
+  </div>
 </section>
 
-<!-- CAMERA -->
-<section id="camera">
-    <div class="label"><h2>Camera</h2><span>photo · video · aerial</span></div>
-    <div class="col"><p class="fade">Photos, video and aerial work, on a Canon R7 and drones. I also write and shoot for local publications, including [SCHOOL_PAPER_PLACEHOLDER].</p></div>
-    <div class="strip fade">
-        <div class="slot">photo: your best shot</div>
-        <div class="slot">photo</div><div class="slot">photo</div>
-        <div class="slot">photo</div><div class="slot">photo</div>
-    </div>
-    <p class="meta dim fade" style="margin-top:16px">More on <a href="https://www.instagram.com/dylanalcoy/">Instagram</a>. Paid shoots go through <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
-</section>
-
-<!-- THINGS I'VE DONE -->
-<section id="done">
-    <div class="label"><h2>Things I've done</h2></div>
-    <div class="col rows">
-        <div class="row fade"><h3>Climate</h3><div><p>Spoke at UN Asia Pacific Climate Week in Bangkok. Helped organise climate strikes in Thailand, and met Thai ministers as part of that.</p><p class="meta">Covered by Greenpeace Thailand and the Seub Nakhasathien Foundation. <span class="ph mono">[add links]</span></p></div></div>
-        <div class="row fade"><h3>Scarab Cosmetics</h3><div><p>Ran a small eco-friendly cosmetics business in Bangkok.</p></div></div>
-        <div class="row fade"><h3>Teaching</h3><div><p>Volunteer French teaching assistant.</p></div></div>
-    </div>
-</section>
-
-<!-- MUSIC -->
-<section id="music">
-    <div class="label"><h2>Music</h2><span>9+ years</span></div>
-    <div class="col rows">
-        <div class="row fade"><h3>Playing</h3><div><p>Alto and soprano sax, trumpet and piano.</p></div></div>
-        <div class="row fade"><h3>Jazz ensemble</h3><div><p>Founded and directed a small jazz ensemble in Bangkok.</p></div></div>
-        <div class="row fade"><h3>Producing</h3><div><p>I also produce in a DAW. <span class="ph mono">[a track to embed, if you want one]</span></p></div></div>
-    </div>
-</section>
-
-<!-- BUILDING THINGS -->
-<section id="building">
-    <div class="label"><h2>Building things</h2></div>
-    <div class="col rows">
-        <div class="row fade"><h3>FPV drones</h3><div><p>Build and fly my own, tuned in Betaflight.</p></div></div>
-        <div class="row fade"><h3>Electronics</h3><div><p>Arduino and electronics projects. The one people ask about is an NFC safe.</p></div></div>
-        <div class="row fade"><h3>Linux</h3><div><p>Used a Raspberry Pi running Linux as my everyday computer for years.</p></div></div>
-        <div class="row fade"><h3>Games</h3><div><p>Make games in Luau, with Rojo.</p></div></div>
-    </div>
-</section>
-
-<!-- RECENT PROJECTS -->
-<section id="recent">
-    <div class="label"><h2>Recent projects</h2><span>started this month</span></div>
-    <div class="cards">
-        <a class="card fade" href="https://federalise.eu/"><h3>Federalise Europe <span>↗</span></h3><p>A citizens' campaign for a federal Europe and an end to the national veto.</p><span class="url mono">federalise.eu</span></a>
-        <a class="card fade" href="https://endmarginalpricing.org/"><h3>End Marginal Pricing <span>↗</span></h3><p>Why gas sets the price of wind power in Britain, and a tool for writing to your MP about it.</p><span class="url mono">endmarginalpricing.org</span></a>
-        <a class="card fade" href="https://pip.dylan-c54.workers.dev/"><h3>Pip <span>↗</span></h3><p>Four small language models trained from scratch on a laptop, 0.8M to 97M parameters.</p><span class="url mono">pip.dylan-c54.workers.dev</span></a>
-    </div>
-</section>
-
-<!-- OTHER -->
-<section id="other" style="padding-top:70px">
-    <div class="label"><h2>Also</h2></div>
-    <ul class="others fade">
-        <li>Cycling</li>
-        <li>Aviation and defence tech</li>
-        <li>GeoGuessr</li>
-    </ul>
-</section>
-
-<!-- CONTACT -->
-<section id="contact">
-    <div class="label"><h2>Contact</h2></div>
-    <div class="contact-big fade">
-        <a href="mailto:dylan@alcoy.co.uk">dylan@alcoy.co.uk</a>
-        <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>
-    </div>
-    <p class="biz fade">Booking a shoot? That goes through my business, <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
-</section>
-
-<footer>Dylan Alcoy, 2026 · <a href="/">Photography and film</a></footer>
-</main>
 </div>
 
-<script>
-// Two clocks: where I live now, where I grew up.
-const fmt = tz => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz });
-function tick() { document.getElementById('t-ascot').textContent = fmt('Europe/London'); document.getElementById('t-bkk').textContent = fmt('Asia/Bangkok'); }
-tick(); setInterval(tick, 15000);
+<section class="camera" id="camera">
+  <div class="orbit" id="orbit">
+    <div class="hold">
+      <div class="wrap">
+        <h2>Camera</h2>
+        <p class="lead">I take photos, shoot video and fly a camera drone. I also write and shoot for local publications, including <span class="fill">[SCHOOL_PAPER_PLACEHOLDER]</span>.</p>
+      </div>
+      <div class="film">
+        <picture>
+          <source media="(max-aspect-ratio:9/10)" srcset="/me/img/orbit-tall.avif" type="image/avif"><source media="(max-aspect-ratio:9/10)" srcset="/me/img/orbit-tall.webp">
+          <source srcset="/me/img/orbit.avif" type="image/avif"><img src="/me/img/orbit.webp" width="1440" height="810" loading="lazy" alt="Drone footage flying round a temple with orange and green roofs, with a city behind it">
+        </picture>
+        <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      </div>
+    </div>
+  </div>
+  <div class="guess" id="guess">
+    <div class="wrap guess-top">
+      <h3>Where was I?</h3>
+      <p>I'm good with maps, and at GeoGuessr. Your turn: put a pin where you think I took each photo. The first one's the temple above. Five rounds, scored the same way.</p>
+    </div>
+    <!-- To add a photo: copy one <li>, change the picture, the latitude and longitude, the description (don't give it away) and the caption shown after the guess.
+         data-hard puts it in the second game. data-clip="horse" uses the clip video/horse.mp4, which goes all the way round and loops. -->
+    <ol class="photos">
+      <li data-at="13.7510,100.5010"><picture><source srcset="/me/img/photo-1.avif" type="image/avif"><img src="/me/img/photo-1.webp" width="1600" height="900" loading="lazy" alt="A temple with orange and green roofs from the air, with a city of tower blocks behind it"></picture><p>Wat Suthat, Bangkok.</p></li>
+      <li data-at="54.4360,-3.0979"><picture><source srcset="/me/img/photo-2.avif" type="image/avif"><img src="/me/img/photo-2.webp" width="2000" height="1125" loading="lazy" alt="Craggy hills above a green valley with stone walls and fields"></picture><p>The Langdale Pikes, in the Lake District.</p></li>
+      <li data-at="58.1888,-5.3387"><picture><source srcset="/me/img/photo-3.avif" type="image/avif"><img src="/me/img/photo-3.webp" width="1600" height="900" loading="lazy" alt="A white sand beach and clear green water, with rocky hills and a few white houses"></picture><p>Clachtoll, on the north-west coast of Scotland.</p></li>
+      <li data-at="51.5777,-1.5668" data-clip="horse"><picture><source srcset="/me/img/photo-4.avif" type="image/avif"><img src="/me/img/photo-4.webp" width="1600" height="900" loading="lazy" alt="A long white figure cut into a grass hillside, seen from above"></picture><p>The Uffington White Horse, Oxfordshire. It's about 3,000 years old, and best seen from the air.</p></li>
+      <li data-at="13.74,100.57"><picture><source srcset="/me/img/photo-6.avif" type="image/avif"><img src="/me/img/photo-6.webp" width="1600" height="900" loading="lazy" alt="A city of tower blocks seen from high up, under a cloudy evening sky, running all the way to a flat horizon"></picture><p>Bangkok again, looking west over Sukhumvit.</p></li>
+      <li data-at="54.4394,-3.0999" data-hard><picture><source srcset="/me/img/photo-7.avif" type="image/avif"><img src="/me/img/photo-7.webp" width="1600" height="900" loading="lazy" alt="A pale path zigzagging down a green hillside beside a long stone wall, seen from above"></picture><p>The path from Great Langdale up to Side Pike, in the Lake District.</p></li>
+      <li data-at="58.1874,-5.3371" data-hard><picture><source srcset="/me/img/photo-8.avif" type="image/avif"><img src="/me/img/photo-8.webp" width="1600" height="900" loading="lazy" alt="A grassy headland with slabs of dark rock running down into a blue sea"></picture><p>The Split Rock, across the bay from the beach at Clachtoll. The place is named after it.</p></li>
+      <li data-at="51.5774,-1.5664" data-hard><picture><source srcset="/me/img/photo-5.avif" type="image/avif"><img src="/me/img/photo-5.webp" width="1600" height="900" loading="lazy" alt="A round earthwork on a hilltop with yellow fields behind it"></picture><p>Uffington Castle, an Iron Age hill fort, from above the White Horse.</p></li>
+      <li data-at="51.5401,-1.5905" data-hard><picture><source srcset="/me/img/photo-9.avif" type="image/avif"><img src="/me/img/photo-9.webp" width="1600" height="900" loading="lazy" alt="A road curving between a wood and a grassy hill with sheep on it"></picture><p>The B4000 past Ashdown House, Oxfordshire.</p></li>
+    </ol>
+  </div>
+  <p class="wrap more">More on Instagram, <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>. If you want to hire me for a shoot, that's <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
+</section>
 
-// Fade things in once as they come into view; draw the Bangkok to Ascot line.
-const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .15 });
-document.querySelectorAll('.fade').forEach(el => seen.observe(el));
+<section class="homes" id="bangkok">
+  <div class="home bangkok">
+    <picture class="plan"><source srcset="/me/img/plan-bangkok.avif" type="image/avif"><img src="/me/img/plan-bangkok.webp" width="1440" height="1800" loading="lazy" alt="Street plan of central Bangkok with the Chao Phraya river looping through it"></picture>
+    <h2>Bangkok</h2>
+    <p class="when">Until September 2024</p>
+    <ul>
+      <li>Spoke at UN Asia Pacific Climate Week.</li>
+      <li>Helped organise climate strikes in Thailand, including meeting Thai ministers.</li>
+      <li>Featured by Greenpeace Thailand and the Seub Nakhasathien Foundation. <span class="fill">[add links]</span></li>
+      <li>Ran Scarab Cosmetics, a small eco-friendly cosmetics business.</li>
+      <li>Founded and directed a small jazz ensemble.</li>
+    </ul>
+  </div>
+  <div class="home ascot">
+    <picture class="plan"><source srcset="/me/img/plan-ascot.avif" type="image/avif"><img src="/me/img/plan-ascot.webp" width="1440" height="1800" loading="lazy" alt="Street plan of Ascot and the woods around it, at the same scale"></picture>
+    <h2>Ascot</h2>
+    <p class="when">Since September 2024</p>
+    <ul>
+      <li>Write and shoot for local publications.</li>
+      <li>Volunteer as a French teaching assistant.</li>
+      <li>Cycle, regularly.</li>
+    </ul>
+  </div>
+</section>
 
-// Left menu follows the section you're reading.
-const links = [...document.querySelectorAll('nav a')];
-const spy = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.hash === '#' + e.target.id));
-}), { rootMargin: '-35% 0px -60% 0px' });
-document.querySelectorAll('main section').forEach(s => spy.observe(s));
+<section class="music" id="music">
+  <div class="wrap">
+    <h2>Music</h2>
+    <p class="lead">Nine years and counting on alto and soprano sax, trumpet and piano. I also produce music in a DAW. <span class="fill">[a track to embed, if you want one]</span></p>
+  </div>
+  <div class="staff" id="staff">
+    <canvas aria-hidden="true"></canvas>
+    <svg class="clef" viewBox="50 -1334 611 1732" aria-hidden="true"><path d="M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z"/></svg>
+    <ul>
+      <li><button type="button" data-sound="alto"><svg viewBox="40 -1012 320 1012" aria-hidden="true"><path d="M350 -1009V-173Q350 -130 322 -93Q293 -56 248 -34Q203 -11 153 -11Q107 -11 79 -34Q51 -58 51 -98Q51 -129 69 -158Q87 -187 116 -210Q146 -234 181 -248Q216 -261 250 -261Q293 -261 324 -236V-1009Z"/></svg><b>Alto sax</b><span>E♭</span></button></li>
+      <li><button type="button" data-sound="soprano"><svg viewBox="40 -1012 320 1012" aria-hidden="true"><path d="M350 -1009V-173Q350 -130 322 -93Q293 -56 248 -34Q203 -11 153 -11Q107 -11 79 -34Q51 -58 51 -98Q51 -129 69 -158Q87 -187 116 -210Q146 -234 181 -248Q216 -261 250 -261Q293 -261 324 -236V-1009Z"/></svg><b>Soprano sax</b><span>B♭</span></button></li>
+      <li><button type="button" data-sound="trumpet"><svg viewBox="40 -1012 320 1012" aria-hidden="true"><path d="M350 -1009V-173Q350 -130 322 -93Q293 -56 248 -34Q203 -11 153 -11Q107 -11 79 -34Q51 -58 51 -98Q51 -129 69 -158Q87 -187 116 -210Q146 -234 181 -248Q216 -261 250 -261Q293 -261 324 -236V-1009Z"/></svg><b>Trumpet</b><span>B♭</span></button></li>
+      <li><button type="button" data-sound="piano"><svg viewBox="40 -1012 320 1012" aria-hidden="true"><path d="M350 -1009V-173Q350 -130 322 -93Q293 -56 248 -34Q203 -11 153 -11Q107 -11 79 -34Q51 -58 51 -98Q51 -129 69 -158Q87 -187 116 -210Q146 -234 181 -248Q216 -261 250 -261Q293 -261 324 -236V-1009Z"/></svg><b>Piano</b><span>C</span></button></li>
+    </ul>
+  </div>
+  <p class="wrap">It's the same written C for all four, and only the piano plays a C. Press one to hear it. These are samples, not me playing.</p>
+</section>
 
-// Diving: the page darkens to deep water and a depth gauge counts down to 24 m.
-const dive = document.getElementById('diving'), gauge = document.getElementById('gauge'), depth = document.getElementById('depth');
-const surface = [17, 19, 16], deep = [6, 22, 34];
-function onScroll() {
-    const r = dive.getBoundingClientRect(), h = innerHeight;
-    // 0 when the section enters the middle of the screen, 1 when its end does
-    let p = (h * .55 - r.top) / r.height;
-    const inside = p > -0.15 && p < 1.1;
-    p = Math.min(1, Math.max(0, p));
-    const k = inside ? Math.sin(Math.min(p, 1) * Math.PI * .5) * (p > .9 ? (1.1 - p) / .2 : 1) : 0;
-    const c = surface.map((v, i) => Math.round(v + (deep[i] - v) * Math.max(0, k)));
-    document.body.style.backgroundColor = `rgb(${c})`;
-    gauge.classList.toggle('show', inside && p > .04);
-    depth.textContent = Math.round(p * 24) + ' m';
-}
-addEventListener('scroll', onScroll, { passive: true }); onScroll();
-</script>
+<section class="building" id="building">
+  <div class="quad"><canvas id="quad" aria-hidden="true"></canvas></div>
+  <div class="wrap">
+    <h2>Building things</h2>
+    <p class="lead">I build and fly FPV drones, set up in Betaflight. <span class="mouse">Move the cursor to tilt this one.</span><span class="touch">Drag a finger to tilt this one.</span></p>
+    <ul>
+      <li><b>Electronics and Arduino.</b> Including an NFC safe.</li>
+      <li><b>Linux.</b> A Raspberry Pi was my everyday computer for years.</li>
+      <li><b>Games.</b> Written in Luau, with Rojo.</li>
+    </ul>
+    <p>Also into aviation, defence tech and maps.</p>
+  </div>
+</section>
+
+<section class="projects" id="projects">
+  <div class="wrap">
+    <h2>Recent projects</h2>
+    <p class="lead">Most of these started in late 2026.</p>
+    <ul>
+      <li><a href="https://hedgeride.dylan-c54.workers.dev/"><b>Hedgeride</b></a><p>A bike route planner for the UK and Ireland. Say what kind of ride you want in plain English, and it plans one you can download as a GPX file.</p></li>
+      <li><a href="https://federalise.eu/"><b>Federalise Europe</b></a><p>An independent citizens' campaign for a federal Europe: end the national veto, build a European democracy.</p></li>
+      <li><a href="https://endmarginalpricing.org/"><b>End Marginal Pricing</b></a><p>A UK energy campaign. It explains how gas sets the price of electricity, pushes for fixed-price contracts for clean power, and helps you write to your MP.</p></li>
+      <li><a href="https://pip.dylan-c54.workers.dev/"><b>Pip</b></a><p>Small language models, trained from scratch. You can talk to one in your browser. Asked for the capital of Mars, it said "The capital of France is Paris."</p></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="contact" id="contact">
+  <div class="wrap">
+    <svg class="sig" viewBox="0 0 550 597" role="img" aria-label="DA"><path fill-rule="evenodd" d="M104 379.5Q91 381 85.5 381.5Q80 382 69 380.5Q58 379 51.5 376Q45 373 40 366.5Q35 360 34.5 351.5Q34 343 40 334Q46 325 53 318.5Q60 312 68 307Q76 302 88 297Q100 292 112.5 288.5Q125 285 129.5 283Q134 281 135.5 279.5Q137 278 155.5 181Q174 84 177 73.5Q180 63 182.5 62Q185 61 187.5 61.5Q190 62 192 64Q194 66 194 68.5Q194 71 180.5 138.5Q167 206 166.5 213.5Q166 221 161.5 238.5Q157 256 156 264.5Q155 273 156.5 274.5Q158 276 183.5 271Q209 266 233.5 264Q258 262 273.5 262Q289 262 295.5 257Q302 252 307.5 245.5Q313 239 323 224.5Q333 210 340.5 196.5Q348 183 355.5 166Q363 149 365.5 140Q368 131 370.5 114Q373 97 372.5 91.5Q372 86 370 75Q368 64 362.5 54Q357 44 352 39Q347 34 339.5 29Q332 24 326 22Q320 20 309 17.5Q298 15 276.5 15Q255 15 237.5 17.5Q220 20 199.5 25Q179 30 164 34.5Q149 39 126 49Q103 59 86 69Q69 79 58.5 86.5Q48 94 38 104.5Q28 115 23.5 121.5Q19 128 15.5 129.5Q12 131 9 130.5Q6 130 5 128Q4 126 4 124Q4 122 6.5 117.5Q9 113 22.5 100.5Q36 88 51 77.5Q66 67 75.5 61.5Q85 56 111 44Q137 32 151.5 27Q166 22 183.5 17Q201 12 227.5 8Q254 4 272 4Q290 4 300 5Q310 6 319.5 9Q329 12 341 18Q353 24 358.5 28Q364 32 369 38Q374 44 379.5 55Q385 66 387 76.5Q389 87 389 102.5Q389 118 387 128.5Q385 139 382 148Q379 157 372 174Q365 191 352.5 211Q340 231 329 245.5Q318 260 319 261Q320 262 345.5 262.5Q371 263 373 264Q375 265 375 266.5Q375 268 371 269.5Q367 271 340.5 271.5Q314 272 308.5 273Q303 274 283.5 290.5Q264 307 249 317.5Q234 328 216.5 338Q199 348 168.5 360.5Q138 373 127.5 375.5Q117 378 104 379.5zM274.5 590.5Q265 593 253.5 593Q242 593 233.5 590.5Q225 588 219.5 585.5Q214 583 204.5 575Q195 567 185 552.5Q175 538 167 520Q159 502 156.5 494Q154 486 151.5 473Q149 460 148 448.5Q147 437 147.5 429Q148 421 151 412Q154 403 158.5 398Q163 393 167 390Q171 387 177.5 384.5Q184 382 196 380.5Q208 379 239 380Q270 381 322.5 386.5Q375 392 388 394Q401 396 407 395.5Q413 395 418 387.5Q423 380 430.5 362.5Q438 345 455.5 301Q473 257 474 253Q475 249 476.5 246Q478 243 486 222Q494 201 503.5 168Q513 135 519 108Q525 81 527.5 76.5Q530 72 534.5 72Q539 72 540.5 73.5Q542 75 542.5 78Q543 81 537.5 107Q532 133 529 150.5Q526 168 525.5 180Q525 192 523.5 197.5Q522 203 519 233.5Q516 264 516 287Q516 310 514.5 325Q513 340 513 370.5Q513 401 513.5 404.5Q514 408 515.5 409.5Q517 411 530 414Q543 417 544.5 418.5Q546 420 544 422.5Q542 425 534 424Q526 423 522.5 422Q519 421 518 421.5Q517 422 516.5 423.5Q516 425 516.5 449Q517 473 519.5 492.5Q522 512 524 521Q526 530 526 537.5Q526 545 524 546.5Q522 548 519 547Q516 546 514 543.5Q512 541 510.5 536.5Q509 532 506.5 520.5Q504 509 500.5 464.5Q497 420 494.5 418.5Q492 417 486 416Q480 415 454.5 412Q429 409 425.5 412.5Q422 416 413.5 434Q405 452 390 476.5Q375 501 367.5 511.5Q360 522 347.5 537Q335 552 329.5 557Q324 562 309.5 572.5Q295 583 289.5 585.5Q284 588 274.5 590.5zM479.5 406Q496 407 497 405Q498 403 497.5 381Q497 359 498 326.5Q499 294 502 261.5Q505 229 505 225.5Q505 222 503.5 220.5Q502 219 501 220Q500 221 495 239Q490 257 480 284.5Q470 312 452 354Q434 396 434.5 397.5Q435 399 436.5 399.5Q438 400 445.5 401Q453 402 458 403.5Q463 405 479.5 406zM73.5 370.5Q82 371 91 370.5Q100 370 118 365Q136 360 160 350Q184 340 197.5 332.5Q211 325 226 315.5Q241 306 257.5 293Q274 280 276 278Q278 276 278 275Q278 274 276 273.5Q274 273 255.5 274Q237 275 214 278Q191 281 172.5 285Q154 289 152 291.5Q150 294 147.5 308Q145 322 143 326.5Q141 331 139 332Q137 333 134.5 332Q132 331 130.5 328Q129 325 131 313Q133 301 132 298.5Q131 296 124 297.5Q117 299 105.5 304Q94 309 80.5 317Q67 325 62 330.5Q57 336 54 342Q51 348 51 353.5Q51 359 54 362.5Q57 366 61 368Q65 370 73.5 370.5zM250 581Q263 581 271.5 578Q280 575 287.5 570Q295 565 304 557.5Q313 550 322.5 540Q332 530 347.5 509.5Q363 489 370.5 476.5Q378 464 392.5 437.5Q407 411 407 408.5Q407 406 353.5 400.5Q300 395 259.5 392.5Q219 390 209.5 390.5Q200 391 193.5 392.5Q187 394 182.5 396.5Q178 399 175 402.5Q172 406 169.5 411.5Q167 417 165.5 427Q164 437 165 451Q166 465 171.5 485Q177 505 182 517Q187 529 194.5 541.5Q202 554 209.5 562Q217 570 220.5 572.5Q224 575 230.5 578Q237 581 250 581z"/></svg>
+    <h2>Contact</h2>
+    <p class="mail"><a href="mailto:dylan@alcoy.co.uk">dylan@alcoy.co.uk</a></p>
+    <p>Instagram: <a href="https://www.instagram.com/dylanalcoy/">@dylanalcoy</a>. Bookings: <a href="https://ascotphotography.uk/">ascotvisuals</a>.</p>
+    <p class="credits">The maps are painted from public elevation data: USGS (SRTM, GMTED2010), NOAA (ETOPO1), the Environment Agency, Copernicus (EU-DEM) and others, by way of Tilezen. City lights: NASA. Coastlines and borders: Natural Earth. Instrument samples: FluidR3 GM by Frank Wen (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>). Streets: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. The reef, the fish, the diver and the quad are models, not photos.</p>
+  </div>
+</footer>
 </body>
 </html>

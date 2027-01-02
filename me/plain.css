@@ -1,0 +1,52 @@
+/* For browsers that can't draw the scene, or with scripts off: the same page with still pictures. */
+#scene,
+.route,
+.place,
+.wrist,
+.live,
+.mouse,
+.touch,
+.buoy {
+  display: none !important;
+}
+.menu {
+  position: absolute;
+}
+.hero {
+  height: auto;
+  color: var(--ink);
+  background:
+    linear-gradient(#f4b15900 30%, #f4b159 78%),
+    url(/me/img/hero-s.webp) 50% 30% / cover no-repeat #f4b159;
+}
+.intro {
+  position: relative;
+  min-height: 100vh;
+}
+.dive {
+  background: linear-gradient(#5db3b0, #1f8c9e 12%, #0e6994 34%, #094170 62%, #072a53 90%, #051c3c);
+}
+.lift {
+  height: auto;
+  background: linear-gradient(#051c3c, #0e6994 30%, #5db3b0 46%, #d9f1ec 47%, #a8dbe5 74%, #bfe3ea);
+}
+.lift .hold {
+  position: relative;
+  height: 200vh;
+}
+.lift p {
+  opacity: 1;
+}
+.lift .stop {
+  top: 20%;
+}
+.lift .sky {
+  bottom: 14%;
+}
+.quad {
+  display: none;
+}
+
+.building {
+  grid-template-columns: 1fr;
+}
